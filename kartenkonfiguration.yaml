@@ -1,0 +1,88 @@
+type: custom:indevolt-energy-community-flex
+layout: auto
+price_per_kwh: null
+show_ecotracker: true
+show_phases: false
+entities:
+  sonne: sun.sun
+  netz_leistung: ""
+  house_power: ""
+  eco_leistung: ""
+  eco_netzbezug: ""
+  eco_einspeisung: ""
+devices:
+  - model: SF3000 Hybrid Pro
+    battery_sign: charge_positive
+    entities:
+      solar_input_power: ""
+      daily_production: ""
+      output_home_power: ""
+      ac_input_power: ""
+      battery_power: ""
+      output_pack_power: ""
+      pack_input_power: ""
+      electric_level: ""
+      heat_state: ""
+      hyper_tmp: ""
+      total_kwh: ""
+      available_kwh: ""
+      grid_voltage: ""
+      grid_frequency: ""
+      remaining_time: ""
+      aggr_solar: ""
+      aggr_output_home: ""
+      aggr_ac_input: ""
+      aggr_charge: ""
+      aggr_discharge: ""
+    pv_inputs:
+      - power: ""
+        energy: ""
+      - power: ""
+        energy: ""
+      - power: ""
+        energy: ""
+      - power: ""
+        energy: ""
+    packs:
+      - name: Hauptakku
+        entities:
+          soc_level: ""
+          max_temp: ""
+          power: ""
+          batcur: ""
+          total_vol: ""
+          cycles: ""
+          mos_temp: ""
+          heating: ""
+  - model: PF2000 ECO
+    battery_sign: charge_positive
+    entities:
+      output_home_power: ""
+      ac_input_power: ""
+      battery_power: ""
+      output_pack_power: ""
+      pack_input_power: ""
+      electric_level: ""
+      heat_state: ""
+      hyper_tmp: ""
+      total_kwh: ""
+      available_kwh: ""
+      grid_voltage: ""
+      grid_frequency: ""
+      remaining_time: ""
+      aggr_output_home: ""
+      aggr_ac_input: ""
+      aggr_charge: ""
+      aggr_discharge: ""
+    pv_inputs: []
+    packs:
+      - name: Hauptakku
+        entities:
+          soc_level: ""
+          max_temp: ""
+          power: ""
+          batcur: ""
+          total_vol: ""
+          cycles: ""
+          mos_temp: ""
+          heating: ""

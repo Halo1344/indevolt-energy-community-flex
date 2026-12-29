@@ -1,0 +1,89 @@
+# Indevolt Energy 1.0 Beta – Community Flex
+
+Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. **Beta: lokal mit simulierten Zuständen geprüft; keine echte Indevolt-Anlage getestet.** Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
+
+## Unterstützte Konfigurationsprofile
+
+| Modell | Direkte MPPT-/PV-Eingänge | Profil |
+|---|---|---|
+| SF2000 (SolidFlex 2000) | ja | PV |
+| SF3000 Hybrid Pro (SolidFlex 3000 Hybrid Pro) | ja | PV |
+| SF3000 AC (auch als SF3000 Hybrid AC bezeichnet) | nein | AC |
+| PF2000 (PowerFlex 2000) | ja | PV |
+| SF1200 (SolidFlex 1200) | ja | PV |
+| SF2000 ECO | nein | AC |
+| PF2000 ECO | nein | AC |
+
+Die sieben Profile sind **in der Karte konfigurierbar**, keine Aussage über erfolgreich geprüfte Geräteanbindung. Die offizielle HA-Integration führt SF1200, SF2000/PF2000 und SF3000/PF3000 als unterstützte Gerätefamilien; genaue Varianten, Firmware, Entitätsnamen und verfügbare Sensoren sind am echten Gerät zu prüfen. Dokumentation des Herstellers führt AC/ECO als Varianten ohne direkten PV-Eingang. Die Karte blendet MPPT-Felder für diese Profile aus. Bei ausschließlich AC/ECO wird die Solaransicht ausgeblendet. In gemischten Anlagen zählen nur PV-Modelle zu den direkten PV-Werten. Ein externes Balkonkraftwerk oder eine Dach-PV-Anlage wird dadurch nicht automatisch erfasst. Vier MPPT-Einträge sind nur eine editierbare Startkonfiguration für bekannte PV-Profile; beachte die tatsächlich vorhandenen Eingänge. Akkuanzahl und Kapazitäten werden nicht aus dem Modell geraten.
+
+Quellen: [Home Assistant – Indevolt](https://www.home-assistant.io/integrations/indevolt/) · [Indevolt Produktmodelle](https://docs.indevolt.com/de/docs/hardware/overview/product-models/) · [Indevolt Schnellstart](https://docs.indevolt.com/de/docs/hardware/quick-start/) · [PG3000-Firmware](https://docs.indevolt.com/de/docs/hardware/firmware/pg3000series/).
+
+## Ohne Gerät ausprobieren
+
+[Demo-Datei](vorschau.html) herunterladen und im Browser öffnen. Die HTML-Datei enthält die installierbare Karte und simulierte Messwerte. Alle sieben Geräte sowie gemischte Anlagen sind auswählbar. Angezeigte Kapazitäten und Messwerte sind rein fiktiv, keine technischen Herstellerangaben. Fotoauswahl und Konfiguration bleiben in der laufenden Vorschau; ein Neuladen oder Wechsel der Anlage setzt die Demo zurück. Die Vorschau-Datei ist nicht als HA-Ressource vorgesehen.
+
+## Installation in Home Assistant
+
+1. Indevolt in Home Assistant integrieren: Gerät und HA im selben lokalen Netzwerk; die lokale HTTP-API gemäß der offiziellen Anleitung aktivieren. Vorhandene Integration in HA unter Einstellungen > Geräte & Dienste hinzufügen. Die Karte ersetzt diese Integration nicht.
+2. ZIP entpacken und `indevolt-energy-community-flex.js` in `/config/www/` kopieren. In HA unter Einstellungen > Dashboards > Ressourcen (erweiterter Modus ggf. nötig) `/local/indevolt-energy-community-flex.js` als JavaScript-Modul hinzufügen. HA-Oberfläche neu laden.
+3. Dashboard bearbeiten und Benutzerspezifische Karte `Indevolt Energy 1.0 Beta – Community Flex` auswählen oder `beispiel-ein-geraet.yaml` bzw. `kartenkonfiguration.yaml` in eine manuelle Karte kopieren. YAML-Typ: `custom:indevolt-energy-community-flex`.
+4. Im Karteneditor Geräte hinzufügen, Modell wählen, Entitäten gemäß ihrer tatsächlichen Einheit und Bedeutung zuordnen. Weitere Akkupacks ergänzen.
+
+### Installation über HACS / Marketplace (Custom Repository)
+
+1. In HACS die drei Punkte → **Benutzerdefinierte Repositories / Custom repositories** öffnen; im HA Marketplace die Option zum Hinzufügen über Link nutzen.
+2. `https://github.com/Halo1344/indevolt-energy-community-flex` einfügen, Kategorie **Dashboard** wählen, sofern abgefragt.
+3. Repository hinzufügen und die Beta installieren. Die Dashboard-Ressource und den Kartentyp prüfen; die Karte anschließend im Dashboard konfigurieren.
+
+**Beta, nicht im Standardkatalog und noch nicht über HACS in einer echten HA-Installation getestet.** Fiktive Demo-Messwerte werden nicht auf HA übertragen.
+
+Offizielle Anleitungen: [HACS – Custom repositories](https://hacs.dev/docs/faq/custom_repositories/) · [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Sensorzuordnung
+
+Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen HA-Editor manuell ausgewählt. Es sind keine privaten Daten und keine erfundenen produktiven Entitäts-IDs hinterlegt.
+
+| Kartenfeld | Geeigneter HA-Sensor (sinngemäß) | Einheit |
+|---|---|---|
+| `electric_level` | Battery SOC (Gesamtspeicher je Gerät) | % |
+| `total_kwh` | Gesamtkapazität des Geräts inkl. angeschlossener Packs | kWh |
+| `available_kwh` | Verfügbare Kapazität, sofern passender Sensor vorhanden | kWh |
+| `battery_power` | Vorzeichenbehaftete Battery Power | W |
+| `output_pack_power` / `pack_input_power` | Separate Lade-/Entladeleistung, falls vorhanden; hat Vorrang vor vorzeichenbehaftetem Sensor | W, positiv |
+| `output_home_power` | Total AC output power | W, positiv |
+| `ac_input_power` | Total AC input power | W, positiv |
+| `pv_inputs[].power` | DC input power je MPPT | W |
+| `solar_input_power` | Gesamt-DC-Eingangsleistung, alternativ vollständige Summe der konfigurierten PV-Eingänge | W |
+| `daily_production` / `aggr_solar` | Daily production / cumulative production (direkte PV, nur sofern passend) | kWh |
+| `aggr_charge` / `aggr_discharge` | Kumulative Akku-Lade-/Entladeenergie | kWh |
+| `aggr_ac_input` / `aggr_output_home` | Kumulative AC-Eingangs-/Ausgangsenergie | kWh |
+| `grid_voltage` / `grid_frequency` | Grid voltage / frequency | V / Hz |
+| `remaining_time` | Restlade-/Entladezeit | min |
+| `hyper_tmp` | Geeignete Gerätetemperatur (z.B. Transformator) | °C |
+| `packs[].entities` | Sensoren des jeweiligen Haupt- oder Zusatzakkus: SOC, Temperatur, Zyklen, Spannung, Strom, MOS-Temperatur, optionale Heizung | wie im Editor angegeben |
+| `netz_leistung` | Smart-Meter-Netzleistung am Netzanschluss (Bezug positiv, Export negativ) | W |
+| `house_power` | Separater bereits vorhandener Hausverbrauchssensor | W |
+| `eco_netzbezug` / `eco_einspeisung` | Kumulative Netzbezugs-/Einspeisezähler | Wh/kWh/MWh |
+
+**Vorzeichen:** der Karteneditor lässt pro Gerät `Positiv = Laden` (Standardannahme) bzw. `Positiv = Entladen` wählen. Vor produktiver Nutzung gegen reale Lade-/Entladesituation abgleichen. Fehlende Sensoren bleiben als „—“ sichtbar. Die Karte erzeugt keine Messwerte. Optionale Werte, die die Integration nicht liefert, bleiben leer; passende Helfer oder zusätzliche Sensoren können später ergänzt werden. Geräteleistungen können je nach Sensor Notstrom-/Bypass-Flüsse einschließen; Hausverbrauch und Netzleistung benötigen dafür geeignete eigenständige Messsensoren. Kein geschätzter Hausverbrauch aus unvollständigen Geräteflüssen. Gesamt-SOC über mehrere Geräte wird kapazitätsgewichtet berechnet, nur bei vollständiger Zuordnung.
+
+## Statistik und Fotos
+
+- Statistik für Solar (nur PV-Profile), Laden, Entladen, AC-Bezug, AC-Ausgang. Tag/Woche/Monat/Jahr, Gesamt und einzelne Geräte. Benötigt kumulative Energiezähler in Wh/kWh/MWh mit Langzeitstatistik. Für Solar wird der Gesamtzähler bevorzugt, sonst alle zugeordneten PV-Kanalzähler. Fehlende oder unvollständige Intervalle bleiben leer; Periodensummen können unvollständig sein. Keine PV-Statistik für reine AC/ECO-Anlage.
+- Optional Smart-Meter-Ansicht mit Netzbezug, Einspeisung, Phasen (nur wenn vorhanden) und Kosten ohne Grundpreis. Nicht mit dem AC-Eingang eines einzelnen Speichers verwechseln.
+- Im Editor unter **Eigene Hintergrundbilder** zwei optionale Fotos für Solar und Energiefluss auswählen, oder `/local/datei.jpg` verwenden. Bilder werden lokal verkleinert (max. 1200 px, 20 MB Eingang, 600.000 Zeichen nach Verarbeitung). Eingebettete Bilder sind Bestandteil der Kartenkonfiguration; wer diese weitergibt, gibt auch das Foto weiter. Keine externen Bilddienste. Neutraler Standardhintergrund.
+- Automatisch/Handy/Tablet/Rechner nach verfügbarer Kartenbreite. Breite Panel-Ansicht in HA empfohlen für Desktop. Das Layout überschreibt keine HA-Ansichtsbreite.
+
+## Tests
+
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs`
+
+Tests: Syntax, Demo-/Kartencode-Gleichheit, HACS-Metadaten, Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Kein echter Gerätetest, keine Prüfung der echten HA-Entitäten oder eines produktiven Smart Meters. Keine Live-Safari-Prüfung.
+
+## Lizenz
+
+Der abgeleitete Code steht wie das Ausgangsprojekt unter MIT (siehe LICENSE). Indevolt und Home Assistant sind Marken der jeweiligen Rechteinhaber. Kein offizielles Herstellerprojekt. Bugs bitte ohne Seriennummern, Zugangsdaten, IPs oder private Fotos melden.
+
+## Fehler melden und helfen
+
+Bitte bei einem [GitHub-Issue](https://github.com/Halo1344/indevolt-energy-community-flex/issues) das Geräteprofil, HA- und Karten-Version nennen, erwartete und tatsächliche Anzeige beschreiben und nur notwendige, anonymisierte Sensorbezeichnungen samt Einheit angeben. Keine Zugangsdaten, IP-Adressen oder Seriennummern veröffentlichen.
