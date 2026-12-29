@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. **Bèta: lokaal getest met gesimuleerde toestanden; nog niet getest met een echte Indevolt-installatie.** Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
+Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. **Bèta 2 is getest met een echte SF3000 Hybrid Pro in Home Assistant op een iPhone (installatie, scrollen, hoofdaccu en extra accu). Bèta 3 is lokaal getest met gesimuleerde toestanden; de nieuwe berekening moet nog in de praktijk worden getest.** Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
 
 ## Ondersteunde configuratieprofielen
 
@@ -33,17 +33,17 @@ Download het [demobestand](vorschau.html) en open het in een browser. Het HTML-b
 
 ## Installatie via Home Assistant Marketplace (vanaf 2026.11)
 
-Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.2) is geen GitHub-account nodig.
+Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) is geen GitHub-account nodig.
 
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.2` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.3` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
 
-**Bèta: niet in de standaardcatalogus opgenomen en nog niet via Marketplace in een echte HA-installatie getest.** Fictieve demowaarden worden niet naar HA overgezet. Het technische metadatabestand behoudt de naam `hacs.json`.
+**Bèta: niet opgenomen in de standaardcatalogus. Marketplace-installatie en de update naar bèta 2 zijn in een echte HA-installatie getest.** Fictieve demowaarden worden niet naar HA overgezet. Het technische metadatabestand behoudt de naam `hacs.json`.
 
 Officiële handleiding: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
 
@@ -55,7 +55,8 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 |---|---|---|
 | `electric_level` | Laadtoestand (SOC) van de accu, totale opslag per apparaat | % |
 | `total_kwh` | Totale apparaatcapaciteit inclusief aangesloten pakketten | kWh |
-| `available_kwh` | Beschikbare capaciteit, als er een geschikte sensor is | kWh |
+| `available_kwh` | Resterende ontlaadbare capaciteit, als er een geschikte meetsensor is | kWh |
+| `discharge_limit` | Ontlaadgrens (automatisch bij eenduidige standaard-ID of handmatig koppelen) | % |
 | `battery_power` | Accuvermogen met positief/negatief teken | W |
 | `output_pack_power` / `pack_input_power` | Afzonderlijk ontlaad-/laadvermogen, indien beschikbaar; krijgt voorrang boven sensor met teken | W, positief |
 | `output_home_power` | Totaal AC-uitgangsvermogen | W, positief |
@@ -73,7 +74,19 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 | `house_power` | Bestaande afzonderlijke sensor voor huishoudelijk verbruik | W |
 | `eco_netzbezug` / `eco_einspeisung` | Cumulatieve meters voor afname/teruglevering aan het net | Wh/kWh/MWh |
 
-**Tekenconventie:** kies per apparaat in de kaarteditor positief = laden (standaardaanname) of positief = ontladen. Vergelijk dit vóór productiegebruik met een werkelijke laad-/ontlaadsituatie. Ontbrekende sensoren worden als ‘—’ weergegeven. De kaart genereert geen meetwaarden. Optionele waarden die niet door de integratie worden geleverd, blijven leeg; geschikte helpers of aanvullende sensoren kunnen later worden toegevoegd. Afhankelijk van de sensor kan het apparaatvermogen ook noodstroom- of bypassstromen omvatten; voor huishoudelijk verbruik en netvermogen zijn afzonderlijke geschikte meetsensoren nodig. Er wordt geen huishoudelijk verbruik geschat uit onvolledige apparaatstromen. De totale SOC van meerdere apparaten wordt capaciteitsgewogen berekend, uitsluitend bij volledige sensorkoppeling.
+**Tekenconventie:** kies per apparaat in de kaarteditor positief = laden (standaardaanname) of positief = ontladen. Vergelijk dit vóór productiegebruik met een werkelijke laad-/ontlaadsituatie. Ontbrekende sensoren worden als ‘—’ weergegeven. De kaart genereert geen meetwaarden. Optionele waarden die niet door de integratie worden geleverd, blijven leeg, behalve de expliciet als schatting aangeduide ontlaadbare capaciteit; geschikte helpers of aanvullende sensoren kunnen later worden toegevoegd. Afhankelijk van de sensor kan het apparaatvermogen ook noodstroom- of bypassstromen omvatten; voor huishoudelijk verbruik en netvermogen zijn afzonderlijke geschikte meetsensoren nodig. Er wordt geen huishoudelijk verbruik geschat uit onvolledige apparaatstromen. De totale SOC van meerdere apparaten wordt capaciteitsgewogen berekend, uitsluitend bij volledige sensorkoppeling.
+
+### Laadniveau van de hoofdaccu activeren
+
+1. Open **Instellingen > Apparaten en diensten > Indevolt > apparaat**.
+2. Toon verborgen/uitgeschakelde entiteiten en open het laadniveau van de hoofdaccu (Main battery SOC, Duits: Haupt-Ladestand). Schakel in de instellingen zo nodig **Ingeschakeld** en **Zichtbaar** in, sla op en wacht op een geldige waarde.
+3. Kopieer de entiteits-ID. Vul deze in de kaarteditor in onder **Apparaat > Accupacks > Hoofdaccu > Laadniveau (%)**. Laat de totale SOC van het apparaat ongewijzigd en koppel extra accu's afzonderlijk.
+
+Voorbeeld van een Duitse installatie: `sensor.indevolt_cms_sf2000_haupt_ladestand`. De werkelijke entiteits-ID en naam kunnen per installatie en taal verschillen.
+
+### Resterende ontlaadbare capaciteit (vanaf bèta 3)
+
+Een geldige meting `available_kwh` heeft voorrang. Anders wordt per apparaat geschat: **capaciteit × max(0, totale SOC van het apparaat − ontlaadgrens) / 100**. Voorbeeld: 5,60 kWh × (99 − 10) / 100 = 4,98 kWh. Een geldige totale capaciteit, SOC en actuele ontlaadgrens (procent) zijn vereist. De grens wordt automatisch herkend bij eenduidige Duitse/Engelse standaard-ID's van Indevolt met hetzelfde apparaatvoorvoegsel. Koppel bij afwijkende, hernoemde of dubbelzinnige ID's de entiteit handmatig onder **Apparaatentiteiten > Ontlaadgrens (%)**. Er wordt geen standaardwaarde aangenomen. Bij ontbrekende waarden verschijnt ‘—’. Meerdere apparaten worden alleen bij volledige waarden opgeteld; een geldige managermeting heeft voorrang voor het totaal. ‘Entladbar (geschätzt)’ betekent geschat ontlaadbaar. Nominale capaciteit, afronding, veroudering, temperatuur en verliezen kunnen de bruikbare energie beïnvloeden. De kaart wijzigt geen apparaatinstellingen.
 
 ## Statistieken en foto's
 
@@ -84,9 +97,9 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
 
-Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Geen test met echte apparaten, geen controle van echte HA-entiteiten of een slimme meter in productie. Geen live Safari-test.
+Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Extra tests: herkenning van de ontlaadgrens, voorrang van metingen, schatting, ontbrekende waarden en totalen van meerdere apparaten. Bèta 2 is in echte HA op iPhone getest; bèta 3 en een slimme meter in productie nog niet.
 
 ## Licentie
 

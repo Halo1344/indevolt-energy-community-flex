@@ -26,6 +26,7 @@ devices:
       hyper_tmp: ""
       total_kwh: ""
       available_kwh: ""
+      discharge_limit: "" # optional: Entladegrenze (%)
       grid_voltage: ""
       grid_frequency: ""
       remaining_time: ""
@@ -67,6 +68,7 @@ devices:
       hyper_tmp: ""
       total_kwh: ""
       available_kwh: ""
+      discharge_limit: "" # optional: Entladegrenze (%)
       grid_voltage: ""
       grid_frequency: ""
       remaining_time: ""

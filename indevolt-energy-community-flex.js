@@ -1,4 +1,4 @@
-// Indevolt Energy 1.0.0-beta.2 – Community-Vorlage.
+// Indevolt Energy 1.0.0-beta.3 – Community-Vorlage.
 // Eigenständige, nur lesende Karte: Entitäten im Editor oder per YAML zuordnen.
 (()=> {
 const TYPE='custom:indevolt-energy-community-flex';
@@ -83,7 +83,7 @@ const DEVICE_FIELDS=[
  ['output_pack_power','Ladeleistung (W, optional separat)'],['pack_input_power','Entladeleistung (W, optional separat)'],
  ['electric_level','Ladezustand (%)'],['daily_production','Solarertrag heute (kWh)'],['grid_voltage','Netzspannung (V)'],['grid_frequency','Netzfrequenz (Hz)'],['remaining_time','Restzeit Laden/Entladen (min)'],['heat_state','Heizung (on/off)'],
  ['hyper_tmp','Gerätetemperatur (°C)'],
- ['total_kwh','Kapazität (kWh)'],['available_kwh','Entladbare Kapazität (kWh)'],
+ ['total_kwh','Kapazität (kWh)'],['available_kwh','Entladbare Kapazität (kWh, optionaler Messsensor)'],['discharge_limit','Entladegrenze (%, automatisch oder manuell)'],
  ['aggr_solar','Solarenergie gesamt (kWh)'],['aggr_output_home','AC-Ausgangsenergie gesamt (kWh)'],['aggr_ac_input','AC-Eingangsenergie gesamt (kWh)'],
  ['aggr_charge','Ladeenergie gesamt (kWh)'],['aggr_discharge','Entladeenergie gesamt (kWh)']
 ];
@@ -232,9 +232,10 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
   if(!this.config||!h)return;
   // Keep a value snapshot even if a HA client reuses its states object.
   // Unrelated updates do not need a render at all.
-  const snapshot=JSON.stringify(Object.values(this.roles||{}).map(id=>{
+  const trackedIds=[...Object.values(this.roles||{}),...this.sides().map(s=>this.dischargeLimitEntity(s,h))];
+  const snapshot=JSON.stringify(trackedIds.map(id=>{
    const state=typeof id==='string'?h.states?.[id.trim()]:undefined;
-   return [state?.state,state?.attributes?.unit_of_measurement];
+   return [id,state?.state,state?.attributes?.unit_of_measurement];
   }));
   if(this._liveStateSnapshot!==snapshot){this._liveStateSnapshot=snapshot;this.render();}
   if(this.tab==='stats'&&!this.loaded&&!this.loading)this.history();
@@ -242,8 +243,60 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
  }
  v(id){let s=this.state(id)?.state;return s==null||s===''||!Number.isFinite(Number(s))?null:Number(s)}
  f(v,u='',d=0){return v==null?'—':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+u}
+ // Read-only discovery: match an Indevolt SOC entity's exact device prefix
+ // against a unique percentage-valued number entity, never a global fuzzy search.
+ dischargeLimitEntity(s,h=this.h){
+  const configured=this.entity(s+'_discharge_limit');
+  if(configured)return configured;
+  const soc=this.entity(s+'_electric_level');
+  const match=soc?.match(/^sensor\.(indevolt_[a-z0-9_]+)_(?:batterie_ladezustand|battery_soc)$/);
+  if(!match)return null;
+  const registry=h?.entities;
+  const socDevice=registry?.[soc]?.device_id;
+  const matches=['entladegrenze','discharge_limit'].map(suffix=>'number.'+match[1]+'_'+suffix).filter(id=>{
+   const e=h?.states?.[id],otherDevice=registry?.[id]?.device_id;
+   return e?.attributes?.unit_of_measurement==='%'&&!(socDevice&&otherDevice&&socDevice!==otherDevice);
+  });
+  return matches.length===1?matches[0]:null;
+ }
+ numericState(state){
+  const v=state?.state;
+  if((typeof v!=='number'&&typeof v!=='string')||String(v).trim()==='')return null;
+  const n=Number(v);return Number.isFinite(n)?n:null;
+ }
+ energyKwh(state){
+  const n=this.numericState(state);
+  if(n===null||n<0)return null;
+  const u=state?.attributes?.unit_of_measurement;
+  return u==='Wh'?n/1000:u==='MWh'?n*1000:u==='kWh'||u==null||u===''?n:null;
+ }
+ percentage(state){
+  const n=this.numericState(state),u=state?.attributes?.unit_of_measurement;
+  return n!==null&&n>=0&&n<=100&&(u==='%'||u==null||u==='')?n:null;
+ }
+ availableCapacity(s){
+  const measured=this.energyKwh(this.state(s+'_available_kwh'));
+  if(measured!==null)return {value:measured,estimated:false};
+  const capacity=this.energyKwh(this.state(s+'_total_kwh'));
+  const soc=this.percentage(this.state(s+'_electric_level'));
+  const limit=this.percentage(this.h?.states?.[this.dischargeLimitEntity(s)]);
+  if(capacity===null||capacity<=0||soc===null||limit===null)return {value:null,estimated:false};
+  return {value:capacity*Math.max(0,soc-limit)/100,estimated:true};
+ }
+ totalAvailableCapacity(){
+  const measured=this.energyKwh(this.state('manager_available_kwh'));
+  if(measured!==null)return {value:measured,estimated:false};
+  const results=this.sides().map(s=>this.availableCapacity(s));
+  const value=this.sum(results.map(r=>r.value));
+  return {value,estimated:value!==null&&results.some(r=>r.estimated)};
+ }
+ availableTile(result){
+  return this.tile(result.estimated?'Entladbar (geschätzt)':'Entladbar',this.f(result.value,'kWh',2),'#36d6a0');
+ }
  p(s,k){
   const role=s+'_'+k;
+  if(k==='available_kwh')return this.availableCapacity(s).value;
+  if(k==='total_kwh')return this.energyKwh(this.state(role));
   if(['solar_input_power','aggr_solar','daily_production'].includes(k)&&this.device(s)?.hasPV===false)return 0;
   if(k==='solar_input_power'&&!this.entity(role))return this.sum(this.channels(s).map(p=>this.v(p.power)));
   if((k==='output_pack_power'||k==='pack_input_power')&&!this.entity(role)){
@@ -256,6 +309,8 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
  sum(a){return !a.length||a.some(x=>x==null)?null:a.reduce((x,y)=>x+y,0)}
  both(k){return this.sum(this.sides().map(s=>this.p(s,k)))}
  m(k){
+  if(k==='available_kwh')return this.totalAvailableCapacity().value;
+  if(k==='total_kwh'&&this.entity('manager_total_kwh'))return this.energyKwh(this.state('manager_total_kwh'));
   if(this.entity('manager_'+k))return this.v('manager_'+k);
   if(k!=='global_soc')return this.both(k);
   const sides=this.sides(),soc=sides.map(s=>this.p(s,'electric_level'));
@@ -274,9 +329,9 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
  panel(n,c){return `<section><h3>${n}</h3>${c}</section>`}
  line(n,v){return `<div class="line"><span>${n}</span><b>${v}</b></div>`}
  render(){if(!this.h)return;let f=this.f.bind(this),t=this.tile.bind(this),p=this.p.bind(this),b=this.b.bind(this),soc=this.m('global_soc'),solar=this.both('solar_input_power'),out=this.both('output_home_power'),ch=this.both('output_pack_power'),dis=this.both('pack_input_power'),grid=this.v('netz_leistung');let body='';
- if(this.tab==='home'){body=this.panel('Live-Energiefluss',this.flow21())+this.panel(this.storageHeader29(),`${this.storage25()}<div class="grid">${t('Kapazität',f(this.m('total_kwh'),'kWh',2))}${t('Entladbar',f(this.m('available_kwh'),'kWh',2),'#36d6a0')}</div>`)+(this.config?.show_ecotracker!==false?this.panel('Smart Meter – Energiemonitor',this.ecoPanel()):'');}
+ if(this.tab==='home'){body=this.panel('Live-Energiefluss',this.flow21())+this.panel(this.storageHeader29(),`${this.storage25()}<div class="grid">${t('Kapazität',f(this.m('total_kwh'),'kWh',2))}${this.availableTile(this.totalAvailableCapacity())}</div>`)+(this.config?.show_ecotracker!==false?this.panel('Smart Meter – Energiemonitor',this.ecoPanel()):'');}
  if(this.tab==='pv'){const night=this.state('sonne')?.state==='below_horizon';body=this.panel('Solar gesamt',`<div class="hero solar" style="min-height:150px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:${solarBg(this.config.background_solar,night,true)};font-size:44px;text-shadow:0 2px 5px #000,0 0 12px #0009">${f(solar,'W')}</div>`)+this.sides().map(s=>this.panel(this.devName(s)+' · '+(this.device(s)?.hasPV?f(p(s,'solar_input_power'),'W'):'AC/ECO'),!this.device(s)?.hasPV?'<small>Dieses Modell hat keinen direkten PV-Eingang. Externe Solarerzeugung ist hier nicht enthalten.</small>':this.channels(s).length?`<div style="padding:12px;border-radius:16px;background:${solarBg(this.config.background_solar,night)}"><div class="grid">${this.channels(s).map(pv=>`<div class="tile" style="background:rgba(12,26,35,.78);border:1px solid ${this.v(pv.power)>0?'#f8ce65':'#71808a'};min-height:88px"><small>PV ${pv.index}</small><strong class="solar">${f(this.v(pv.power),'W')}</strong><small>Zähler: ${f(this.v(pv.energy),'kWh',4)}</small></div>`).join('')}</div></div>`:'<small>Keine PV-Eingänge konfiguriert.</small>')).join('');}
- if(this.tab==='bat'||this.tab==='winter'){let temps=this.packs().map(a=>b(a[1],'max_temp')).filter(x=>x!=null);if(this.tab==='winter')body=this.panel((this.loc()?this.loc()+' · ':'')+'Wintermonitor',`<div class="grid">${t('Niedrigste Akkutemperatur',f(temps.length?Math.min(...temps):null,'°C',1),'#7dd3fc')}${t('Höchste Akkutemperatur',f(temps.length?Math.max(...temps):null,'°C',1),'#facc15')}</div><small>Warnfarben sind Anzeigegrenzen, keine Herstellergrenzen.</small>`);body+=this.sides().map(s=>this.panel(this.devName(s),`<div class="grid">${t('SOC',f(p(s,'electric_level'),'%'))}${t('Heizung',this.heat(s))}${t('Gerätetemperatur',f(p(s,'hyper_tmp'),'°C'))}${t('Netzspannung',f(p(s,'grid_voltage'),'V',1))}${t('Netzfrequenz',f(p(s,'grid_frequency'),'Hz',1))}${t('Restzeit',f(p(s,'remaining_time'),'min'))}${t('Kapazität',f(p(s,'total_kwh'),'kWh',2))}${t('Entladbar',f(p(s,'available_kwh'),'kWh',2))}${this.device(s)?.hasPV? t('Solar gesamt',f(p(s,'aggr_solar'),'kWh',2))+t('Solar heute',f(p(s,'daily_production'),'kWh',2)):''}${t('AC-Ausgang gesamt',f(p(s,'aggr_output_home'),'kWh',2))}${t('AC-Eingang gesamt',f(p(s,'aggr_ac_input'),'kWh',2))}${t('Ladeenergie',f(p(s,'aggr_charge'),'kWh',2))}${t('Entladeenergie',f(p(s,'aggr_discharge'),'kWh',2))}${t('Ladeleistung',f(p(s,'output_pack_power'),'W'))}${t('Entladeleistung',f(p(s,'pack_input_power'),'W'))}</div>${this.packs().filter(a=>a[0]===s).map(a=>{let id=a[1],v=b(id,'max_temp');return `<details data-pack="${id}" ${this.open.has(id)?'open':''}><summary>${a[2]} <b style="color:${this.temp(v)}">${f(v,'°C',1)}</b> · ${f(b(id,'soc_level'),'%')}</summary>${this.bar(b(id,'soc_level'))}${this.line('Leistung',f(b(id,'power'),'W'))}${this.line('Batteriestrom',f(b(id,'batcur'),'A',2))}${this.line('Gesamtspannung',f(b(id,'total_vol'),'V',2))}${this.line('Ladezyklen',f(b(id,'cycles')))}${this.line('MOS-Temperatur',f(b(id,'mos_temp'),'°C',1))}${this.line('Heizung',esc(this.state(id+'_heating')?.state==='on'?'Aktiv':this.state(id+'_heating')?.state==='off'?'Aus':'—'))}</details>`}).join('')}`)).join('');}
+ if(this.tab==='bat'||this.tab==='winter'){let temps=this.packs().map(a=>b(a[1],'max_temp')).filter(x=>x!=null);if(this.tab==='winter')body=this.panel((this.loc()?this.loc()+' · ':'')+'Wintermonitor',`<div class="grid">${t('Niedrigste Akkutemperatur',f(temps.length?Math.min(...temps):null,'°C',1),'#7dd3fc')}${t('Höchste Akkutemperatur',f(temps.length?Math.max(...temps):null,'°C',1),'#facc15')}</div><small>Warnfarben sind Anzeigegrenzen, keine Herstellergrenzen.</small>`);body+=this.sides().map(s=>this.panel(this.devName(s),`<div class="grid">${t('SOC',f(p(s,'electric_level'),'%'))}${t('Heizung',this.heat(s))}${t('Gerätetemperatur',f(p(s,'hyper_tmp'),'°C'))}${t('Netzspannung',f(p(s,'grid_voltage'),'V',1))}${t('Netzfrequenz',f(p(s,'grid_frequency'),'Hz',1))}${t('Restzeit',f(p(s,'remaining_time'),'min'))}${t('Kapazität',f(p(s,'total_kwh'),'kWh',2))}${this.availableTile(this.availableCapacity(s))}${this.device(s)?.hasPV? t('Solar gesamt',f(p(s,'aggr_solar'),'kWh',2))+t('Solar heute',f(p(s,'daily_production'),'kWh',2)):''}${t('AC-Ausgang gesamt',f(p(s,'aggr_output_home'),'kWh',2))}${t('AC-Eingang gesamt',f(p(s,'aggr_ac_input'),'kWh',2))}${t('Ladeenergie',f(p(s,'aggr_charge'),'kWh',2))}${t('Entladeenergie',f(p(s,'aggr_discharge'),'kWh',2))}${t('Ladeleistung',f(p(s,'output_pack_power'),'W'))}${t('Entladeleistung',f(p(s,'pack_input_power'),'W'))}</div>${this.packs().filter(a=>a[0]===s).map(a=>{let id=a[1],v=b(id,'max_temp');return `<details data-pack="${id}" ${this.open.has(id)?'open':''}><summary>${a[2]} <b style="color:${this.temp(v)}">${f(v,'°C',1)}</b> · ${f(b(id,'soc_level'),'%')}</summary>${this.bar(b(id,'soc_level'))}${this.line('Leistung',f(b(id,'power'),'W'))}${this.line('Batteriestrom',f(b(id,'batcur'),'A',2))}${this.line('Gesamtspannung',f(b(id,'total_vol'),'V',2))}${this.line('Ladezyklen',f(b(id,'cycles')))}${this.line('MOS-Temperatur',f(b(id,'mos_temp'),'°C',1))}${this.line('Heizung',esc(this.state(id+'_heating')?.state==='on'?'Aktiv':this.state(id+'_heating')?.state==='off'?'Aus':'—'))}</details>`}).join('')}`)).join('');}
  if(this.tab==='stats')body=this.stats();
  if(!this.sides().length)body=this.panel('Keine Geräte konfiguriert','<small>Im Karteneditor ein Indevolt-Gerät hinzufügen.</small>');
  const markup=`<style>:host{display:block;color:#edf7f7;font-family:system-ui}*{box-sizing:border-box}ha-card{display:block;width:100%;min-width:0;max-width:100%;background:#0a1823;color:#edf7f7;border-radius:22px;padding:9px;overflow:hidden}header{font-size:24px;font-weight:800;letter-spacing:2px}small{display:block;color:#9db2bc;font-size:11px;line-height:1.4}nav,.controls{display:flex;gap:4px;margin:14px 0;flex-wrap:wrap}button{background:#20333d;color:#b9cbd2;border:0;border-radius:9px;padding:10px 5px;flex:1;font:inherit;font-size:11px;cursor:pointer}button.on{background:#21483f;color:#57edba}section{min-width:0;max-width:100%;background:#122b38;border:1px solid #253a43;border-radius:17px;padding:8px;margin:10px 0}h3{font-size:15px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#1b303a;border-radius:12px;padding:12px;min-width:0}.tile strong{display:block;font-size:21px;margin:5px 0}.solar{color:#f5cd65}.green{color:#36d6a0}.hero{font-size:36px;text-align:center;font-weight:700}.gauge svg{width:100%;max-height:105px}.track{height:6px;background:#34454d;border-radius:8px;margin:8px 0}.track i{display:block;height:100%;background:#36d6a0;border-radius:8px}.stack i{display:block;background:#34454e;border:1px solid #647780;border-radius:6px;text-align:center;font-size:8px;padding:8px;margin:3px;color:#36d6a0}.flow{display:flex;flex-direction:column;align-items:center}.flowrow{display:flex;align-items:center;width:100%;justify-content:center}.node{font-size:12px;text-align:center;background:#20343d;border-radius:12px;padding:10px 5px;min-width:70px}.hub{font-size:10px;background:#21483f;border:1px solid #36d6a0;padding:10px 4px;border-radius:8px}.wire{height:25px;width:3px;background:#41545c}.wire.horizontal{height:3px;width:15px;flex:1;max-width:40px}.wire.active{background:repeating-linear-gradient(0deg,#36d6a0 0 5px,transparent 5px 10px);animation:glow 1s infinite alternate}.wire.horizontal.active{background:repeating-linear-gradient(90deg,#36d6a0 0 5px,transparent 5px 10px)}@keyframes glow{to{opacity:.35}}.module{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:#829aa8;padding:4px;border-radius:4px;margin-bottom:8px}.module i{aspect-ratio:1;background:#163b59;border:1px solid #507b99}.line{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:7px 0;border-bottom:1px solid #2a4049}details{background:#1b303a;border-radius:10px;padding:10px;margin-top:8px}summary{font-size:12px;cursor:pointer}summary b{float:none}.chart{display:flex;align-items:end;height:155px;gap:2px;border-bottom:1px solid #52636a}.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;height:100%;align-items:center;cursor:pointer}.col i{width:85%;background:#f5cd65;border-radius:3px 3px 0 0}.col small{font-size:8px}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:11px;width:100%}td,th{padding:7px;border-bottom:1px solid #34454d;text-align:right;white-space:nowrap}.storage29-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.storage29-buttons{display:flex;gap:4px}.storage29-buttons button{white-space:nowrap;padding:8px 7px}.storage29-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 14px}.storage29-pack{background:#1b303a;border-radius:10px;padding:8px 5px;margin-bottom:6px;text-align:center}.storage29-pack svg{width:100%;max-width:145px;display:block;margin:auto}.storage29-pack strong{font-size:13px}@media(prefers-reduced-motion:reduce){.storage25-wave{display:none}}
@@ -322,7 +377,7 @@ ha-card[data-layout="desktop"] .stats-table{max-height:430px;overflow:auto}
 ha-card[data-layout="desktop"] .stats-table th{position:sticky;top:0;background:#122b38;z-index:1}
 ha-card[data-layout="tablet"] .stats-plot .chart{height:200px}
 ha-card[data-layout="tablet"] .stats-table{margin-top:14px}
-</style><ha-card data-layout="${this.effectiveLayout()}" data-mode="${this.layoutChoice}"><div class="card-top"><div class="card-brand"><header>INDEVOLT <span class="green">ENERGY</span></header><small>SMART HOME · ${this.loc()?this.loc().toUpperCase()+' · ':''}1.0 BETA 2</small></div>${this.layoutControls()}</div><small class="layout-note" ${this.layoutNotice()?'':'hidden'}>${this.layoutNotice()}</small><nav>${[['home','⌂ Übersicht'],['pv','☀ Solar'],['bat','▣ Speicher'],['winter','❄ Winter'],['stats','▥ Statistik']].filter(a=>a[0]!=='pv'||this.devices?.some(d=>d.hasPV)).map(a=>`<button data-tab="${a[0]}" class="${this.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</nav><div class="page-body ${this.tab} ${this.sides().length===0?'empty':this.sides().length===1?'single-device':this.sides().length===2?'two-devices':''} ${this.config?.show_ecotracker===false?'no-eco':''}">${body}</div></ha-card>`;
+</style><ha-card data-layout="${this.effectiveLayout()}" data-mode="${this.layoutChoice}"><div class="card-top"><div class="card-brand"><header>INDEVOLT <span class="green">ENERGY</span></header><small>SMART HOME · ${this.loc()?this.loc().toUpperCase()+' · ':''}1.0 BETA 3</small></div>${this.layoutControls()}</div><small class="layout-note" ${this.layoutNotice()?'':'hidden'}>${this.layoutNotice()}</small><nav>${[['home','⌂ Übersicht'],['pv','☀ Solar'],['bat','▣ Speicher'],['winter','❄ Winter'],['stats','▥ Statistik']].filter(a=>a[0]!=='pv'||this.devices?.some(d=>d.hasPV)).map(a=>`<button data-tab="${a[0]}" class="${this.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</nav><div class="page-body ${this.tab} ${this.sides().length===0?'empty':this.sides().length===1?'single-device':this.sides().length===2?'two-devices':''} ${this.config?.show_ecotracker===false?'no-eco':''}">${body}</div></ha-card>`;
  updateLiveMarkup(this.shadowRoot,markup);
  this.shadowRoot.querySelectorAll('button').forEach(el=>el.onclick=()=>{let d=el.dataset;if(d.layoutMode){this.chooseLayout(d.layoutMode);return;}if(d.ecoTable!==undefined){this.ecoTableOpen=!this.ecoTableOpen;this.render();return}if(d.eco){this.ecoPeriod=d.eco;this.ecoOffset=0;this.ecoSelected=null;this.render();this.ecoHistory();return}if(d.ecoMove){this.ecoOffset=Math.min(0,this.ecoOffset+Number(d.ecoMove));this.ecoSelected=null;this.render();this.ecoHistory();return}if(d.ecoPick!==undefined){this.ecoSelected=Number(d.ecoPick);this.render();return}if(d.storage){if(this.storageOpen.has(d.storage))this.storageOpen.delete(d.storage);else this.storageOpen.add(d.storage);this.render();return}if(d.flow){this.flowSide=d.flow;this.render();return}if(d.motion){this.motion=d.motion;this.render();return}if(d.tab){this.tab=d.tab;this.render();if(this.tab==='stats')this.history();if(this.tab==='home'&&this.config?.show_ecotracker!==false)this.ecoHistory();return}if(d.energy){this.energyKind=d.energy;this.side='all';this.pv='all';this.selected=null;this.render();this.history();return}if(d.period){this.period=d.period;this.offset=0}if(d.move)this.offset=Math.min(0,this.offset+Number(d.move));if(d.side){this.side=d.side;if(this.pv!=='all'&&!this.pvChoices(this.side).includes(Number(this.pv)))this.pv='all';}if(d.pv)this.pv=d.pv;this.selected=null;this.render();if(d.period||d.move)this.history();});this.shadowRoot.querySelectorAll('details').forEach(el=>el.ontoggle=()=>{if(el.open)this.open.add(el.dataset.pack);else this.open.delete(el.dataset.pack)});this.shadowRoot.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{this.selected=Number(el.dataset.day);this.render()});this.updateLayout(this.clientWidth);}
  ecoIds(){return ['eco_netzbezug','eco_einspeisung']}
@@ -466,12 +521,12 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
   const devices=c.devices.map((d,i)=>{
    const base='devices.'+i;
    const name=title(d.name,title(d.model,'Indevolt'));
-   const fields=this.details('dev'+i+'-entities','Geräte-Entitäten',this.entityFields(base+'.entities',hasPV(d.model)?DEVICE_FIELDS:DEVICE_FIELDS.filter(([k])=>!['solar_input_power','aggr_solar','daily_production'].includes(k))));
+   const fields=this.details('dev'+i+'-entities','Geräte-Entitäten',this.entityFields(base+'.entities',hasPV(d.model)?DEVICE_FIELDS:DEVICE_FIELDS.filter(([k])=>!['solar_input_power','aggr_solar','daily_production'].includes(k)))+'<p>Ohne Messsensor wird die entladbare Restkapazität aus Kapazität, Ladezustand und Entladegrenze geschätzt. Die Entladegrenze wird bei eindeutigen Standard-Entitäts-IDs erkannt; andernfalls hier manuell zuordnen.</p>');
    const pv=this.details('dev'+i+'-pv','MPPT-/PV-Eingänge ('+d.pv_inputs.length+')',`
     ${d.pv_inputs.map((p,j)=>`<div class="item"><div class="row"><strong>PV ${j+1}</strong>${this.button('remove-pv','Entfernen',i,j,true)}</div><div class="fields">${this.input(base+'.pv_inputs.'+j+'.power','PV-Leistung (W)','entity','Entität auswählen/eingeben')}${this.input(base+'.pv_inputs.'+j+'.energy','Ertragszähler (kWh)','entity','Entität auswählen/eingeben')}</div></div>`).join('')}
     ${this.button('add-pv','+ MPPT-/PV-Eingang hinzufügen',i)}
    `);
-   const packs=this.details('dev'+i+'-packs','Akkupacks ('+d.packs.length+')',`
+   const packs=this.details('dev'+i+'-packs','Akkupacks ('+d.packs.length+')',`<p>Für den Hauptakku ggf. zuerst die Entität Haupt-Ladestand in der Indevolt-Integration aktivieren. Den Gesamt-SOC nicht als Hauptakku-SOC verwenden.</p>
     ${d.packs.map((p,j)=>this.details('dev'+i+'-pack'+j,title(p.name,'Akku '+(j+1)),`
      ${this.input(base+'.packs.'+j+'.name','Akku-Bezeichnung','text','z. B. Intern oder Zusatzakku 1')}
      ${this.entityFields(base+'.packs.'+j+'.entities',PACK_FIELDS)}

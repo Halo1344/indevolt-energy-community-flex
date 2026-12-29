@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal :** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Carte Lovelace autonome et non officielle pour Home Assistant. Dérivée de la carte Zendure Energy Community Flex, avec son propre type de carte et ses propres profils d'appareils. Le tableau de bord Zendure existant reste inchangé. **Bêta : testée localement avec des états simulés ; aucune installation Indevolt réelle n'a été testée.** Affichage uniquement des entités HA existantes, sans commandes de pilotage des appareils.
+Carte Lovelace autonome et non officielle pour Home Assistant. Dérivée de la carte Zendure Energy Community Flex, avec son propre type de carte et ses propres profils d'appareils. Le tableau de bord Zendure existant reste inchangé. **La bêta 2 a été testée sur un SF3000 Hybrid Pro réel dans Home Assistant sur iPhone (installation, défilement, batterie principale et supplémentaire). La bêta 3 a été testée localement avec des états simulés ; le nouveau calcul reste à tester en conditions réelles.** Affichage uniquement des entités HA existantes, sans commandes de pilotage des appareils.
 
 ## Profils de configuration pris en charge
 
@@ -33,17 +33,17 @@ Télécharger le [fichier de démonstration](vorschau.html) et l'ouvrir dans un 
 
 ## Installation via le Marketplace de Home Assistant (depuis 2026.11)
 
-Le Marketplace est intégré à Home Assistant et remplace HACS depuis la version 2026.11. Ce projet n'étant pas encore référencé dans le catalogue, il faut connecter un compte GitHub. Autoriser la connexion sur GitHub à l'aide du code de l'appareil, sans saisir le mot de passe GitHub dans HA. L'installation manuelle depuis la [version publiée](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.2) ne nécessite pas de compte GitHub.
+Le Marketplace est intégré à Home Assistant et remplace HACS depuis la version 2026.11. Ce projet n'étant pas encore référencé dans le catalogue, il faut connecter un compte GitHub. Autoriser la connexion sur GitHub à l'aide du code de l'appareil, sans saisir le mot de passe GitHub dans HA. L'installation manuelle depuis la [version publiée](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) ne nécessite pas de compte GitHub.
 
 1. En tant qu'administrateur, ouvrir **Paramètres > Marketplace** dans Home Assistant.
 2. En haut à droite, choisir **Ajouter depuis un lien** (Add from link). Si une connexion GitHub est demandée, valider le code affiché sur GitHub et revenir dans HA.
 3. Saisir `https://github.com/Halo1344/indevolt-energy-community-flex` et ajouter le dépôt. Si le type de contenu est demandé, sélectionner **Dashboard** (tableau de bord).
-4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.2` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
+4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.3` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
 5. Recharger l'interface HA. La ressource est normalement enregistrée automatiquement ; en cas de gestion des ressources en YAML, ajouter celle indiquée dans la boîte de dialogue d'installation. Ajouter la carte au tableau de bord et la configurer comme décrit ci-dessus.
 
 Pour recevoir les futures préversions, ouvrir l'appareil Marketplace du dépôt sous Paramètres > Appareils et services > Marketplace, activer l'entité **Pre-release** (désactivée par défaut), puis activer son interrupteur.
 
-**Bêta : absente du catalogue par défaut et pas encore testée via le Marketplace dans une installation HA réelle.** Les mesures fictives de la démonstration ne sont pas transférées dans HA. Le fichier technique de métadonnées conserve le nom `hacs.json`.
+**Bêta : absente du catalogue par défaut. L'installation via le Marketplace et la mise à jour vers la bêta 2 ont été testées dans une installation HA réelle.** Les mesures fictives de la démonstration ne sont pas transférées dans HA. Le fichier technique de métadonnées conserve le nom `hacs.json`.
 
 Instructions officielles : [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
 
@@ -55,7 +55,8 @@ Les clés YAML internes ne sont pas des identifiants d'entités HA. Sélectionne
 |---|---|---|
 | `electric_level` | État de charge (SOC) de la batterie, total par appareil | % |
 | `total_kwh` | Capacité totale de l'appareil avec les batteries raccordées | kWh |
-| `available_kwh` | Capacité disponible, si un capteur adapté existe | kWh |
+| `available_kwh` | Capacité restante déchargeable, si un capteur de mesure adapté existe | kWh |
+| `discharge_limit` | Limite de décharge (automatique si identifiants standard non ambigus, ou association manuelle) | % |
 | `battery_power` | Puissance signée de la batterie | W |
 | `output_pack_power` / `pack_input_power` | Puissance de décharge/charge distincte, si disponible ; prioritaire sur le capteur signé | W, positif |
 | `output_home_power` | Puissance totale de sortie AC | W, positif |
@@ -73,7 +74,19 @@ Les clés YAML internes ne sont pas des identifiants d'entités HA. Sélectionne
 | `house_power` | Capteur distinct de consommation du logement déjà disponible | W |
 | `eco_netzbezug` / `eco_einspeisung` | Compteurs cumulés de prélèvement/injection réseau | Wh/kWh/MWh |
 
-**Convention de signe :** l'éditeur permet de choisir, pour chaque appareil, positif = charge (hypothèse par défaut) ou positif = décharge. Vérifier avec une situation réelle de charge/décharge avant utilisation en production. Les capteurs manquants sont affichés sous la forme « — ». La carte ne génère pas de mesures. Les valeurs facultatives non fournies par l'intégration restent vides ; des auxiliaires ou capteurs supplémentaires appropriés peuvent être ajoutés ultérieurement. Selon le capteur, les puissances de l'appareil peuvent inclure des flux de secours ou de dérivation (bypass) ; la consommation du logement et la puissance réseau nécessitent des capteurs de mesure distincts adaptés. Pas d'estimation de la consommation à partir de flux incomplets. Le SOC global de plusieurs appareils est pondéré par leur capacité, uniquement si toutes les valeurs nécessaires sont associées.
+**Convention de signe :** l'éditeur permet de choisir, pour chaque appareil, positif = charge (hypothèse par défaut) ou positif = décharge. Vérifier avec une situation réelle de charge/décharge avant utilisation en production. Les capteurs manquants sont affichés sous la forme « — ». La carte ne génère pas de mesures. Les valeurs facultatives non fournies par l'intégration restent vides, sauf la capacité déchargeable explicitement indiquée comme estimation ; des auxiliaires ou capteurs supplémentaires appropriés peuvent être ajoutés ultérieurement. Selon le capteur, les puissances de l'appareil peuvent inclure des flux de secours ou de dérivation (bypass) ; la consommation du logement et la puissance réseau nécessitent des capteurs de mesure distincts adaptés. Pas d'estimation de la consommation à partir de flux incomplets. Le SOC global de plusieurs appareils est pondéré par leur capacité, uniquement si toutes les valeurs nécessaires sont associées.
+
+### Activer le niveau de charge de la batterie principale
+
+1. Ouvrir **Paramètres > Appareils et services > Indevolt > appareil**.
+2. Afficher les entités masquées/désactivées et ouvrir le capteur du niveau de charge de la batterie principale (Main battery SOC, en allemand Haupt-Ladestand). Dans ses paramètres, activer **Activé** et **Visible** si nécessaire. Enregistrer et attendre une valeur valide.
+3. Copier son identifiant. Dans l'éditeur de la carte, le renseigner sous **Appareil > Batteries > Batterie principale > Niveau de charge (%)**. Conserver le SOC global de l'appareil et associer séparément les batteries supplémentaires.
+
+Exemple d'installation en allemand : `sensor.indevolt_cms_sf2000_haupt_ladestand`. L'identifiant réel et le nom peuvent varier selon l'installation et la langue.
+
+### Capacité restante déchargeable (depuis la bêta 3)
+
+Une mesure valide `available_kwh` est prioritaire. Sinon, estimation par appareil : **capacité × max(0, SOC global de l'appareil − limite de décharge) / 100**. Exemple : 5,60 kWh × (99 − 10) / 100 = 4,98 kWh. Une capacité totale valide, le SOC de l'appareil et la limite de décharge actuelle (en pourcentage) sont nécessaires. La limite est détectée si les identifiants Indevolt standard allemands/anglais non ambigus partagent le même préfixe d'appareil. Sinon, l'associer manuellement dans **Entités de l'appareil > Limite de décharge (%)**. Aucune valeur par défaut n'est supposée. Si une valeur manque, « — » s'affiche. Les appareils sont additionnés uniquement si toutes les valeurs sont disponibles ; une mesure valide du gestionnaire est prioritaire pour le total. La mention « Entladbar (geschätzt) » indique une estimation. La capacité nominale, les arrondis, le vieillissement, la température et les pertes peuvent influencer l'énergie utilisable. La carte ne modifie aucun réglage des appareils.
 
 ## Statistiques et photos
 
@@ -84,9 +97,9 @@ Les clés YAML internes ne sont pas des identifiants d'entités HA. Sélectionne
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
 
-Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils et alias AC, absence de MPPT pour AC/ECO, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées et changement de modèle dans l'éditeur. Aucun test sur un appareil réel, aucune vérification des entités HA réelles ni d'un compteur intelligent en production. Aucun test en direct sur Safari.
+Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils et alias AC, absence de MPPT pour AC/ECO, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées et changement de modèle dans l'éditeur. Tests supplémentaires : détection de la limite, priorité aux mesures, estimation, valeurs manquantes et total de plusieurs appareils. La bêta 2 a été testée dans HA sur iPhone ; la bêta 3 et un compteur intelligent en production restent à tester.
 
 ## Licence
 

@@ -1,0 +1,56 @@
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import assert from 'node:assert/strict';
+const registry=new Map();
+class Element{constructor(){this.clientWidth=390;}attachShadow(){this.shadowRoot={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]}}}
+runInNewContext(readFileSync('indevolt-energy-community-flex.js','utf8'),{HTMLElement:Element,window:{},customElements:{get:k=>registry.get(k),define:(k,v)=>registry.set(k,v)},console});
+const Card=registry.get('indevolt-energy-community-flex'), Editor=registry.get('indevolt-energy-community-flex-editor');
+const state=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u}});
+const prefix='indevolt_indevolt_cms_sf2000',soc='sensor.'+prefix+'_batterie_ladezustand',limit='number.'+prefix+'_entladegrenze',cap='sensor.'+prefix+'_nennkapazitat';
+const device={model:'SF3000 Hybrid Pro',entities:{electric_level:soc,total_kwh:cap},packs:[]};
+const initial={[soc]:state(99,'%'),[limit]:state(10,'%'),[cap]:state(5.6,'kWh')};
+const create=(devices=[device],states=initial,entities={},registry={})=>{const c=new Card();c.preview=true;c.setConfig({devices,entities,show_ecotracker:false});c.hass={states,entities:registry};return c;};
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-10,`${actual} ≠ ${expected}`);
+const c=create();
+assert.equal(c.dischargeLimitEntity('dev0'),limit);
+near(c.p('dev0','available_kwh'),4.984);
+near(c.m('available_kwh'),4.984);
+assert.equal(c.totalAvailableCapacity().estimated,true);
+assert.match(c.shadowRoot.innerHTML,/Entladbar \(geschätzt\).*?4,98 kWh/);
+for(const tab of ['bat','winter']){c.tab=tab;c.render();assert.match(c.shadowRoot.innerHTML,/Entladbar \(geschätzt\).*?4,98 kWh/);}
+let renders=0;
+const old=c.render;c.render=function(){renders++;old.call(this);};
+c.hass={states:{...initial,'sensor.ignored':state(5,'%')}};
+assert.equal(renders,0);
+c.hass={states:{...initial,[limit]:state(20,'%')}};
+assert.equal(renders,1);near(c.m('available_kwh'),4.424);
+c.hass={states:{...initial,[limit]:state(100,'%')}};
+assert.equal(c.m('available_kwh'),0);
+c.hass={states:{...initial,[limit]:state(0,'%')}};
+near(c.m('available_kwh'),5.544);
+for(const ls of [state('unavailable','%'),state('unknown','%'),state('','%'),state(' ','%'),state(-1,'%'),state(101,'%'),state(10,'W')]){
+ const t=create([device],{...initial,[limit]:ls});assert.equal(t.m('available_kwh'),null);
+}
+for(const cs of [state('unavailable','kWh'),state(0,'kWh'),state(-1,'kWh'),state(5.6,'W')])assert.equal(create([device],{...initial,[cap]:cs}).m('available_kwh'),null);
+for(const ss of [state('unavailable','%'),state(-1,'%'),state(101,'%')])assert.equal(create([device],{...initial,[soc]:ss}).m('available_kwh'),null);
+near(create([device],{...initial,[cap]:state(5600,'Wh')}).m('available_kwh'),4.984);
+assert.equal(create([device],{[soc]:initial[soc],[cap]:initial[cap]}).m('available_kwh'),null);
+assert.equal(create([device],{...initial,['number.'+prefix+'_discharge_limit']:state(10,'%')}).m('available_kwh'),null);
+assert.equal(create([device],initial,{}, {[soc]:{device_id:'one'},[limit]:{device_id:'two'}}).m('available_kwh'),null);
+const manual={...device,entities:{...device.entities,discharge_limit:'number.manual'}};
+near(create([manual],{...initial,'number.manual':state(30,'%')}).m('available_kwh'),3.864);
+assert.equal(create([manual],initial).m('available_kwh'),null);
+const direct={...device,entities:{...device.entities,available_kwh:'sensor.remaining'}};
+const measured=create([direct],{...initial,'sensor.remaining':state(4500,'Wh')});
+assert.equal(measured.m('available_kwh'),4.5);assert.equal(measured.totalAvailableCapacity().estimated,false);
+assert.doesNotMatch(measured.shadowRoot.innerHTML,/Entladbar \(geschätzt\)/);
+assert.equal(create([direct],{...initial,'sensor.remaining':state(0,'kWh')}).m('available_kwh'),0);
+near(create([direct],{...initial,'sensor.remaining':state('unavailable','kWh')}).m('available_kwh'),4.984);
+const second={model:'PF2000 ECO',entities:{electric_level:'sensor.indevolt_other_battery_soc',total_kwh:'sensor.other_cap'}};
+const multi={...initial,'sensor.indevolt_other_battery_soc':state(80,'%'),'sensor.other_cap':state(2,'kWh'),'number.indevolt_other_discharge_limit':state(20,'%')};
+near(create([device,second],multi).m('available_kwh'),6.184);
+assert.equal(create([device,second],initial).m('available_kwh'),null);
+const manager=create([device,second],{...multi,'sensor.manager_available':state(3,'kWh')},{manager_available_kwh:'sensor.manager_available'});
+assert.equal(manager.m('available_kwh'),3);assert.equal(manager.totalAvailableCapacity().estimated,false);
+const editor=new Editor();editor.setConfig({devices:[device]});assert.match(editor.shadowRoot.innerHTML,/devices\.0\.entities\.discharge_limit/);assert.match(editor.shadowRoot.innerHTML,/Haupt-Ladestand/);
+console.log('OK: Entladbare Restkapazität, Geräte-/Manager-Messwertvorrang, automatische/manuelle Entladegrenze, 0 %, ungültige/fehlende Werte, Mehrgeräte-Summen, Wh, Live-Update, alle Speicheransichten.');

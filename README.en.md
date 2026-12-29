@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendure Energy Community Flex card, with its own card type and device profiles. The existing Zendure dashboard remains unchanged. **Beta: tested locally with simulated states; no real Indevolt installation has been tested.** Read-only display of existing HA entities; no device control commands.
+Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendure Energy Community Flex card, with its own card type and device profiles. The existing Zendure dashboard remains unchanged. **Beta 2 was tested on a real SF3000 Hybrid Pro in Home Assistant on iPhone (installation, scrolling, main and additional batteries). Beta 3 has been tested locally with simulated states; its new calculation awaits live testing.** Read-only display of existing HA entities; no device control commands.
 
 ## Supported configuration profiles
 
@@ -33,17 +33,17 @@ Download the [demo file](vorschau.html) and open it in a browser. The HTML conta
 
 ## Installation via Home Assistant Marketplace (2026.11 or later)
 
-Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.2) does not require a GitHub account.
+Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) does not require a GitHub account.
 
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.2` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.3` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
 
-**Beta: not in the default catalog and not yet tested via Marketplace in a real HA installation.** Fictional demo readings are not transferred to HA. The technical metadata file retains its name, `hacs.json`.
+**Beta: not in the default catalog. Marketplace installation and the update to Beta 2 were tested in a real HA installation.** Fictional demo readings are not transferred to HA. The technical metadata file retains its name, `hacs.json`.
 
 Official guide: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
 
@@ -55,7 +55,8 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 |---|---|---|
 | `electric_level` | Battery SOC (total storage per device) | % |
 | `total_kwh` | Total device capacity including connected packs | kWh |
-| `available_kwh` | Available capacity, if a suitable sensor exists | kWh |
+| `available_kwh` | Remaining dischargeable capacity, if a suitable measured sensor exists | kWh |
+| `discharge_limit` | Discharge limit (automatic for unambiguous default IDs or manually mapped) | % |
 | `battery_power` | Signed battery power | W |
 | `output_pack_power` / `pack_input_power` | Separate discharge/charge power, if available; takes precedence over signed sensor | W, positive |
 | `output_home_power` | Total AC output power | W, positive |
@@ -73,7 +74,19 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 | `house_power` | Existing separate household consumption sensor | W |
 | `eco_netzbezug` / `eco_einspeisung` | Cumulative grid import/export meters | Wh/kWh/MWh |
 
-**Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; household consumption and grid power require appropriate separate measurement sensors. Household consumption is not estimated from incomplete device flows. Combined SOC is capacity-weighted only when all required values are assigned.
+**Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty, except the explicitly labelled estimated dischargeable capacity; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; household consumption and grid power require appropriate separate measurement sensors. Household consumption is not estimated from incomplete device flows. Combined SOC is capacity-weighted only when all required values are assigned.
+
+### Enable the main battery SOC
+
+1. Open **Settings > Devices & services > Indevolt > device**.
+2. Show hidden/disabled entities on the device page and open **Main battery SOC** (German: Haupt-Ladestand). In its settings, turn on **Enabled** and **Visible** if needed, save and wait for a valid reading.
+3. Copy the entity ID. In the card editor enter it under **Device > Battery packs > Main battery > State of charge (%)**. Keep the aggregate device SOC unchanged; map additional batteries separately.
+
+Example from a German installation: `sensor.indevolt_cms_sf2000_haupt_ladestand`. The actual entity ID may differ; names depend on the language.
+
+### Remaining dischargeable capacity (from Beta 3)
+
+A valid measured `available_kwh` takes precedence. Otherwise, each device is estimated as **capacity × max(0, device SOC − discharge limit) / 100**. Example: 5.60 kWh × (99 − 10) / 100 = 4.98 kWh. A valid total capacity, device SOC and current discharge limit (percent) are required. The limit is detected for unambiguous German/English default Indevolt entity IDs sharing the same device prefix. For renamed, different or ambiguous IDs, map it manually under **Device entities > Discharge limit (%)**. No default limit is assumed; missing required values display “—”. Multiple devices are summed only when all values are available; a valid manager measurement takes precedence for the total. Estimates are labelled “Entladbar (geschätzt)” (dischargeable, estimated). Rated capacity, rounding, ageing, temperature and losses may affect usable energy. The card does not change device settings.
 
 ## Statistics and photos
 
@@ -84,9 +97,9 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
 
-Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. No real device test, no verification of real HA entities or a production smart meter. No live Safari testing.
+Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. Additional tests: discharge-limit detection, measurement precedence, estimation, missing values and multi-device totals. Beta 2 was tested in live HA on iPhone; Beta 3 and a production smart meter have not yet been tested.
 
 ## License
 

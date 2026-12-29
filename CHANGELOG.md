@@ -1,9 +1,16 @@
+# 1.0.0-beta.3
+
+- Entladbare Restkapazität wird bei fehlender gültiger Messentität pro Gerät aus Kapazität, SOC und aktueller Entladegrenze geschätzt; vorhandene gültige Messwerte haben Vorrang. Keine angenommene Entladegrenze.
+- Deutsche/englische eindeutige Standard-IDs der Indevolt-Entladegrenze werden automatisch erkannt; manuelle Zuordnung im Editor bei anderen IDs. Berechnete Werte als Schätzung gekennzeichnet, Summen nur bei vollständigen Werten.
+- Anleitung in Deutsch, Englisch, Französisch und Niederländisch um Aktivierung und Zuordnung des Haupt-Ladestands und die Berechnung ergänzt.
+- Regressionstests und Demo angepasst. Beta 3 noch nicht am echten Gerät geprüft.
+
 # 1.0.0-beta.2
 
 - Live-Messwerte werden innerhalb der bestehenden Kartenstruktur aktualisiert, statt die Karte bei jeder HA-Aktualisierung neu aufzubauen.
 - Änderungen nicht zugeordneter Entitäten lösen keine Neudarstellung aus; Scroll-Anker, Schaltflächen und Akkudetails bleiben möglichst erhalten.
 - Regressionstests für DOM-Knoten und Messwertaktualisierung sowie Browser-Test für die Scrollposition in Automatisch/Handy ergänzt.
-- Echte iPhone-/Home-Assistant-Nachprüfung der Korrektur steht noch aus.
+- Echte iPhone-/Home-Assistant-Nachprüfung mit SF3000 Hybrid Pro: Scrollposition blieb erhalten.
 
 # 1.0.0-beta.1
 

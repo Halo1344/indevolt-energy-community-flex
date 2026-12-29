@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. **Beta: lokal mit simulierten Zuständen geprüft; keine echte Indevolt-Anlage getestet.** Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
+Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. **Beta 2 wurde auf einem SF3000 Hybrid Pro mit Home Assistant auf dem iPhone erfolgreich erprobt (Installation, Scrollposition, Haupt- und Zusatzakku). Beta 3 ist lokal mit simulierten Zuständen geprüft; der Praxistest der neuen Berechnung steht aus.** Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
 
 ## Unterstützte Konfigurationsprofile
 
@@ -33,17 +33,17 @@ Quellen: [Home Assistant – Indevolt](https://www.home-assistant.io/integration
 
 ## Installation über den Home Assistant Marketplace (ab 2026.11)
 
-Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.2) benötigt hingegen kein GitHub-Konto.
+Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) benötigt hingegen kein GitHub-Konto.
 
 1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
 3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
-4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.2` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.3` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
 5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
 Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
 
-**Beta: nicht im Standardkatalog und noch nicht über den Marketplace in einer echten HA-Installation getestet.** Fiktive Demo-Messwerte werden nicht auf HA übertragen. Die technische Metadatendatei `hacs.json` behält ihren Namen.
+**Beta: nicht im Standardkatalog. Die Marketplace-Installation und das Update auf Beta 2 wurden in einer echten HA-Installation erprobt.** Fiktive Demo-Messwerte werden nicht auf HA übertragen. Die technische Metadatendatei `hacs.json` behält ihren Namen.
 
 Offizielle Anleitung: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
 
@@ -55,7 +55,8 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 |---|---|---|
 | `electric_level` | Battery SOC (Gesamtspeicher je Gerät) | % |
 | `total_kwh` | Gesamtkapazität des Geräts inkl. angeschlossener Packs | kWh |
-| `available_kwh` | Verfügbare Kapazität, sofern passender Sensor vorhanden | kWh |
+| `available_kwh` | Entladbare Restkapazität, falls passender Messsensor vorhanden | kWh |
+| `discharge_limit` | Entladegrenze (automatisch bei eindeutiger Standard-ID oder manuell zuordnen) | % |
 | `battery_power` | Vorzeichenbehaftete Battery Power | W |
 | `output_pack_power` / `pack_input_power` | Separate Lade-/Entladeleistung, falls vorhanden; hat Vorrang vor vorzeichenbehaftetem Sensor | W, positiv |
 | `output_home_power` | Total AC output power | W, positiv |
@@ -73,7 +74,19 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 | `house_power` | Separater bereits vorhandener Hausverbrauchssensor | W |
 | `eco_netzbezug` / `eco_einspeisung` | Kumulative Netzbezugs-/Einspeisezähler | Wh/kWh/MWh |
 
-**Vorzeichen:** der Karteneditor lässt pro Gerät `Positiv = Laden` (Standardannahme) bzw. `Positiv = Entladen` wählen. Vor produktiver Nutzung gegen reale Lade-/Entladesituation abgleichen. Fehlende Sensoren bleiben als „—“ sichtbar. Die Karte erzeugt keine Messwerte. Optionale Werte, die die Integration nicht liefert, bleiben leer; passende Helfer oder zusätzliche Sensoren können später ergänzt werden. Geräteleistungen können je nach Sensor Notstrom-/Bypass-Flüsse einschließen; Hausverbrauch und Netzleistung benötigen dafür geeignete eigenständige Messsensoren. Kein geschätzter Hausverbrauch aus unvollständigen Geräteflüssen. Gesamt-SOC über mehrere Geräte wird kapazitätsgewichtet berechnet, nur bei vollständiger Zuordnung.
+**Vorzeichen:** der Karteneditor lässt pro Gerät `Positiv = Laden` (Standardannahme) bzw. `Positiv = Entladen` wählen. Vor produktiver Nutzung gegen reale Lade-/Entladesituation abgleichen. Fehlende Sensoren bleiben als „—“ sichtbar. Die Karte erzeugt keine Messwerte. Optionale Werte, die die Integration nicht liefert, bleiben leer, außer der ausdrücklich als Schätzung gekennzeichneten entladbaren Restkapazität; passende Helfer oder zusätzliche Sensoren können später ergänzt werden. Geräteleistungen können je nach Sensor Notstrom-/Bypass-Flüsse einschließen; Hausverbrauch und Netzleistung benötigen dafür geeignete eigenständige Messsensoren. Kein geschätzter Hausverbrauch aus unvollständigen Geräteflüssen. Gesamt-SOC über mehrere Geräte wird kapazitätsgewichtet berechnet, nur bei vollständiger Zuordnung.
+
+### Hauptakku-Ladestand aktivieren
+
+1. **Einstellungen > Geräte & Dienste > Indevolt > Gerät** öffnen.
+2. In der Geräteliste ausgeblendete/deaktivierte Entitäten anzeigen und **Haupt-Ladestand** (Main battery SOC) öffnen. Über das Zahnrad bei Bedarf **Aktiviert** und **Sichtbar** einschalten. Speichern und warten, bis der Sensor einen gültigen Wert liefert.
+3. Die Entitäts-ID kopieren. Im Karteneditor **Gerät > Akkupacks > Hauptakku > Ladezustand (%)** eintragen. Den Gesamt-SOC unter Geräte-Entitäten unverändert lassen. Zusatzakkus separat zuordnen.
+
+Beispiel für eine deutsche Installation: `sensor.indevolt_cms_sf2000_haupt_ladestand`. Die tatsächliche ID kann abweichen; bei anderen Sprachversionen kann der Name anders lauten.
+
+### Entladbare Restkapazität (ab Beta 3)
+
+Ein gültiger Messsensor `available_kwh` hat Vorrang. Andernfalls schätzt die Karte je Gerät: **Kapazität × max(0, Gesamt-SOC − Entladegrenze) / 100**. Beispiel: 5,60 kWh × (99 − 10) / 100 = 4,98 kWh. Voraussetzung sind eine gültige Gesamtkapazität, der Geräte-SOC und die aktuelle Entladegrenze (Prozent). Bei eindeutigen deutschen/englischen Indevolt-Standard-Entitäts-IDs mit gleichem Gerätepräfix wird die Grenze automatisch erkannt; bei umbenannten, abweichenden oder mehrdeutigen IDs im Karteneditor unter **Geräte-Entitäten > Entladegrenze (%)** manuell zuordnen. Kein angenommener Standardwert. Fehlt ein benötigter Wert, bleibt die Anzeige „—“. Mehrere Geräte werden nur bei vollständigen Werten summiert; ein gültiger Manager-Messsensor hat beim Gesamtwert Vorrang. Berechnete Werte werden als „Entladbar (geschätzt)“ angezeigt: Nennkapazität, Rundung, Alterung, Temperatur und Verluste können die tatsächlich nutzbare Energie beeinflussen. Die Karte ändert keine Geräteeinstellungen.
 
 ## Statistik und Fotos
 
@@ -84,9 +97,9 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
 
-Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Kein echter Gerätetest, keine Prüfung der echten HA-Entitäten oder eines produktiven Smart Meters. Keine Live-Safari-Prüfung.
+Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Zusätzlich: automatische Entladegrenze, Messwertvorrang, Berechnung, fehlende Werte und Mehrgeräte-Summen. Beta 2 wurde im echten HA auf dem iPhone geprüft; Beta 3 und produktiver Smart Meter noch nicht.
 
 ## Lizenz
 
