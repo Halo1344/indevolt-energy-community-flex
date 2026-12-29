@@ -1,5 +1,7 @@
 # Indevolt Energy 1.0 Beta – Community Flex
 
+**Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
+
 Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. **Beta: lokal mit simulierten Zuständen geprüft; keine echte Indevolt-Anlage getestet.** Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
 
 ## Unterstützte Konfigurationsprofile

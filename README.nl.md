@@ -1,0 +1,91 @@
+# Indevolt Energy 1.0 Beta – Community Flex
+
+**Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
+
+Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. **Bèta: lokaal getest met gesimuleerde toestanden; nog niet getest met een echte Indevolt-installatie.** Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
+
+## Ondersteunde configuratieprofielen
+
+| Model | Directe MPPT/PV-ingangen | Profiel |
+|---|---|---|
+| SF2000 (SolidFlex 2000) | Ja | PV |
+| SF3000 Hybrid Pro (SolidFlex 3000 Hybrid Pro) | Ja | PV |
+| SF3000 AC (ook SF3000 Hybrid AC genoemd) | Nee | AC |
+| PF2000 (PowerFlex 2000) | Ja | PV |
+| SF1200 (SolidFlex 1200) | Ja | PV |
+| SF2000 ECO | Nee | AC |
+| PF2000 ECO | Nee | AC |
+
+Alle zeven profielen zijn **configureerbaar in de kaart**, maar daarmee is de koppeling met de echte apparaten nog niet getest. De officiële HA-integratie vermeldt SF1200, SF2000/PF2000 en SF3000/PF3000 als ondersteunde apparaatfamilies; controleer de exacte varianten, firmware, entiteitsnamen en beschikbare sensoren op het echte apparaat. De documentatie van de fabrikant vermeldt AC/ECO als varianten zonder directe PV-ingang. De kaart verbergt de MPPT-velden voor deze profielen en de zonne-energieweergave bij een installatie met uitsluitend AC/ECO. Bij gemengde installaties tellen alleen PV-modellen mee voor directe PV-waarden. Een externe balkon- of dakinstallatie met zonnepanelen wordt niet automatisch meegenomen. Vier MPPT-ingangen zijn slechts een aanpasbare beginconfiguratie voor bekende PV-profielen; controleer de werkelijk aanwezige ingangen. Het aantal accu's en de capaciteiten worden niet afgeleid uit het model.
+
+Bronnen: [Home Assistant – Indevolt](https://www.home-assistant.io/integrations/indevolt/) · [Indevolt-productmodellen](https://docs.indevolt.com/de/docs/hardware/overview/product-models/) · [Indevolt-snelstart](https://docs.indevolt.com/de/docs/hardware/quick-start/) · [PG3000-firmware](https://docs.indevolt.com/de/docs/hardware/firmware/pg3000series/).
+
+## Uitproberen zonder apparaat
+
+Download het [demobestand](vorschau.html) en open het in een browser. Het HTML-bestand bevat de installeerbare kaart en gesimuleerde meetwaarden. Alle zeven apparaten en gemengde installaties kunnen worden geselecteerd. De getoonde capaciteiten en meetwaarden zijn fictief en geen specificaties van de fabrikant. Fotokeuze en configuratie blijven in de actieve voorvertoning beschikbaar; bij herladen of wisselen van installatie wordt de demo gereset. Gebruik de voorvertoning niet als HA-bronbestand.
+
+## Installatie in Home Assistant
+
+1. Integreer Indevolt in Home Assistant: sluit het apparaat en HA aan op hetzelfde lokale netwerk; activeer de lokale HTTP-API volgens de officiële handleiding. Voeg de bestaande integratie in HA toe onder Instellingen > Apparaten en diensten. De kaart vervangt deze integratie niet.
+2. Pak het ZIP-bestand uit en kopieer `indevolt-energy-community-flex.js` naar `/config/www/`. Voeg in HA onder Instellingen > Dashboards > Bronnen (mogelijk is de geavanceerde modus nodig) `/local/indevolt-energy-community-flex.js` toe als JavaScript-module. Herlaad de HA-interface.
+3. Bewerk je dashboard en selecteer de aangepaste kaart `Indevolt Energy 1.0 Beta – Community Flex`, of kopieer [beispiel-ein-geraet.yaml](beispiel-ein-geraet.yaml) of [kartenkonfiguration.yaml](kartenkonfiguration.yaml) naar een handmatige kaart. YAML-type: `custom:indevolt-energy-community-flex`.
+4. Voeg apparaten toe in de kaarteditor, kies het model en koppel de entiteiten volgens hun werkelijke eenheid en betekenis. Voeg zo nodig extra accupakketten toe.
+
+### Installatie via HACS / Marketplace (aangepaste repository)
+
+1. Open in HACS het menu met drie punten → **Aangepaste repositories / Custom repositories**; gebruik in HA Marketplace de optie om een repository via een link toe te voegen.
+2. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en selecteer **Dashboard** als hierom wordt gevraagd.
+3. Voeg de repository toe en installeer de bèta. Controleer het bronbestand van het dashboard en het kaarttype en configureer de kaart vervolgens op het dashboard.
+
+**Bèta: niet in de standaardcatalogus opgenomen en nog niet via HACS in een echte HA-installatie getest.** Fictieve demowaarden worden niet naar HA overgezet.
+
+Officiële handleidingen: [HACS – Custom repositories](https://hacs.dev/docs/faq/custom_repositories/) · [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Sensorkoppeling
+
+Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handmatig in de lokale HA-editor. Er zijn geen privégegevens of verzonnen productie-entiteits-ID's opgenomen.
+
+| Kaartveld | Geschikte HA-sensor (indicatief) | Eenheid |
+|---|---|---|
+| `electric_level` | Laadtoestand (SOC) van de accu, totale opslag per apparaat | % |
+| `total_kwh` | Totale apparaatcapaciteit inclusief aangesloten pakketten | kWh |
+| `available_kwh` | Beschikbare capaciteit, als er een geschikte sensor is | kWh |
+| `battery_power` | Accuvermogen met positief/negatief teken | W |
+| `output_pack_power` / `pack_input_power` | Afzonderlijk ontlaad-/laadvermogen, indien beschikbaar; krijgt voorrang boven sensor met teken | W, positief |
+| `output_home_power` | Totaal AC-uitgangsvermogen | W, positief |
+| `ac_input_power` | Totaal AC-ingangsvermogen | W, positief |
+| `pv_inputs[].power` | DC-ingangsvermogen per MPPT | W |
+| `solar_input_power` | Totaal DC-ingangsvermogen, of volledige som van geconfigureerde PV-ingangen | W |
+| `daily_production` / `aggr_solar` | Dagproductie / cumulatieve productie (directe PV, indien van toepassing) | kWh |
+| `aggr_charge` / `aggr_discharge` | Cumulatieve laad-/ontlaadenergie van de accu | kWh |
+| `aggr_ac_input` / `aggr_output_home` | Cumulatieve AC-ingangs-/uitgangsenergie | kWh |
+| `grid_voltage` / `grid_frequency` | Netspanning/netfrequentie | V / Hz |
+| `remaining_time` | Resterende laad-/ontlaadtijd | min |
+| `hyper_tmp` | Geschikte apparaattemperatuur (bijv. transformator) | °C |
+| `packs[].entities` | Sensoren van hoofd- of uitbreidingsaccu: SOC, temperatuur, cycli, spanning, stroom, MOS-temperatuur, optionele verwarming | Zoals in de editor aangegeven |
+| `netz_leistung` | Slimme-metervermogen bij de netaansluiting (afname positief, teruglevering negatief) | W |
+| `house_power` | Bestaande afzonderlijke sensor voor huishoudelijk verbruik | W |
+| `eco_netzbezug` / `eco_einspeisung` | Cumulatieve meters voor afname/teruglevering aan het net | Wh/kWh/MWh |
+
+**Tekenconventie:** kies per apparaat in de kaarteditor positief = laden (standaardaanname) of positief = ontladen. Vergelijk dit vóór productiegebruik met een werkelijke laad-/ontlaadsituatie. Ontbrekende sensoren worden als ‘—’ weergegeven. De kaart genereert geen meetwaarden. Optionele waarden die niet door de integratie worden geleverd, blijven leeg; geschikte helpers of aanvullende sensoren kunnen later worden toegevoegd. Afhankelijk van de sensor kan het apparaatvermogen ook noodstroom- of bypassstromen omvatten; voor huishoudelijk verbruik en netvermogen zijn afzonderlijke geschikte meetsensoren nodig. Er wordt geen huishoudelijk verbruik geschat uit onvolledige apparaatstromen. De totale SOC van meerdere apparaten wordt capaciteitsgewogen berekend, uitsluitend bij volledige sensorkoppeling.
+
+## Statistieken en foto's
+
+- Statistieken voor zonne-energie (alleen PV-profielen), laden, ontladen, AC-afname en AC-uitgang. Dag/week/maand/jaar, totaal en per apparaat. Vereist cumulatieve energiemeters in Wh/kWh/MWh met langetermijnstatistieken. Voor zonne-energie krijgt de totaalmeter voorrang, anders worden alle gekoppelde PV-kanaalmeters gebruikt. Ontbrekende of onvolledige intervallen blijven leeg; periodetotalen kunnen onvolledig zijn. Geen PV-statistieken voor installaties met uitsluitend AC/ECO.
+- Optionele slimme-meterweergave met netafname, teruglevering, fasen (indien beschikbaar) en kosten exclusief vaste kosten. Niet verwarren met de AC-ingang van een afzonderlijk opslagapparaat.
+- Kies in de editor onder **Eigene Hintergrundbilder** (eigen achtergrondafbeeldingen) twee optionele foto's voor zonne-energie en energiestroom, of gebruik `/local/datei.jpg`. Afbeeldingen worden lokaal verkleind (max. 1200 px, invoer max. 20 MB, 600.000 tekens na verwerking). Ingesloten afbeeldingen maken deel uit van de kaartconfiguratie; wie deze deelt, deelt ook de foto. Geen externe afbeeldingsdiensten. Neutrale standaardachtergrond.
+- Automatisch/telefoon/tablet/computer, afhankelijk van de beschikbare kaartbreedte. Voor desktop wordt een brede HA-paneelweergave aanbevolen. De lay-out overschrijft de HA-weergavebreedte niet.
+
+## Tests
+
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs`
+
+Tests: syntaxis, gelijkheid van demo- en kaartcode, HACS-metadata, fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Geen test met echte apparaten, geen controle van echte HA-entiteiten of een slimme meter in productie. Geen live Safari-test.
+
+## Licentie
+
+De afgeleide code valt net als het oorspronkelijke project onder de MIT-licentie (zie [LICENSE](LICENSE)). Indevolt en Home Assistant zijn handelsmerken van hun respectieve rechthebbenden. Geen officieel project van de fabrikant. Meld bugs zonder serienummers, inloggegevens, IP-adressen of privéfoto's.
+
+## Problemen melden en bijdragen
+
+Open een [GitHub-issue](https://github.com/Halo1344/indevolt-energy-community-flex/issues) en vermeld het apparaatprofiel, de HA- en kaartversie, de verwachte en werkelijke weergave en uitsluitend de noodzakelijke geanonimiseerde sensornamen met eenheid. Publiceer geen inloggegevens, IP-adressen of serienummers.

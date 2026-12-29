@@ -1,0 +1,91 @@
+# Indevolt Energy 1.0 Beta – Community Flex
+
+**Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
+
+Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendure Energy Community Flex card, with its own card type and device profiles. The existing Zendure dashboard remains unchanged. **Beta: tested locally with simulated states; no real Indevolt installation has been tested.** Read-only display of existing HA entities; no device control commands.
+
+## Supported configuration profiles
+
+| Model | Direct MPPT/PV inputs | Profile |
+|---|---|---|
+| SF2000 (SolidFlex 2000) | Yes | PV |
+| SF3000 Hybrid Pro (SolidFlex 3000 Hybrid Pro) | Yes | PV |
+| SF3000 AC (also called SF3000 Hybrid AC) | No | AC |
+| PF2000 (PowerFlex 2000) | Yes | PV |
+| SF1200 (SolidFlex 1200) | Yes | PV |
+| SF2000 ECO | No | AC |
+| PF2000 ECO | No | AC |
+
+All seven profiles are **configurable in the card**, not confirmed hardware integrations. The official HA integration lists SF1200, SF2000/PF2000 and SF3000/PF3000 as supported device families; exact variants, firmware, entity names and available sensors must be checked on the actual device. The manufacturer's documentation lists AC/ECO variants without direct PV input. The card hides MPPT fields for these profiles and hides the solar view in AC/ECO-only systems. In mixed systems, only PV models contribute to direct PV values. External balcony or rooftop solar systems are not automatically included. Four MPPT entries are merely an editable starting configuration for known PV profiles; check the actual inputs. Battery count and capacity are not inferred from the model.
+
+Sources: [Home Assistant – Indevolt](https://www.home-assistant.io/integrations/indevolt/) · [Indevolt product models](https://docs.indevolt.com/de/docs/hardware/overview/product-models/) · [Indevolt quick start](https://docs.indevolt.com/de/docs/hardware/quick-start/) · [PG3000 firmware](https://docs.indevolt.com/de/docs/hardware/firmware/pg3000series/).
+
+## Try without a device
+
+Download the [demo file](vorschau.html) and open it in a browser. The HTML contains the installable card and simulated readings. All seven device profiles and mixed systems can be selected. Capacities and readings shown are fictional, not manufacturer specifications. Photo selection and configuration remain in the running preview; reloading or changing systems resets the demo. Do not use the preview file as an HA resource.
+
+## Installation in Home Assistant
+
+1. Integrate Indevolt into Home Assistant: put the device and HA on the same local network; enable the local HTTP API according to the official instructions. Add the existing integration in HA under Settings > Devices & services. The card does not replace this integration.
+2. Extract the ZIP and copy `indevolt-energy-community-flex.js` to `/config/www/`. In HA, go to Settings > Dashboards > Resources (advanced mode may be required), and add `/local/indevolt-energy-community-flex.js` as a JavaScript module. Reload the HA interface.
+3. Edit your dashboard and select the custom card `Indevolt Energy 1.0 Beta – Community Flex`, or copy [beispiel-ein-geraet.yaml](beispiel-ein-geraet.yaml) or [kartenkonfiguration.yaml](kartenkonfiguration.yaml) into a manual card. YAML type: `custom:indevolt-energy-community-flex`.
+4. Add devices in the card editor, choose the model, and assign entities according to their actual units and meaning. Add additional battery packs as needed.
+
+### Installation via HACS / Marketplace (custom repository)
+
+1. In HACS, open the three-dot menu → **Custom repositories**; in HA Marketplace use the option to add a repository by link.
+2. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and select **Dashboard** if prompted.
+3. Add the repository and install the beta. Verify the dashboard resource and card type, then configure the card on the dashboard.
+
+**Beta; not in the default catalog and not yet tested via HACS in a real HA installation.** Fictional demo readings are not transferred to HA.
+
+Official guides: [HACS – Custom repositories](https://hacs.dev/docs/faq/custom_repositories/) · [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Sensor mapping
+
+Internal YAML keys are not HA entity IDs. Select real IDs manually in the local HA editor. No private data or invented production entity IDs are included.
+
+| Card field | Suitable HA sensor (conceptually) | Unit |
+|---|---|---|
+| `electric_level` | Battery SOC (total storage per device) | % |
+| `total_kwh` | Total device capacity including connected packs | kWh |
+| `available_kwh` | Available capacity, if a suitable sensor exists | kWh |
+| `battery_power` | Signed battery power | W |
+| `output_pack_power` / `pack_input_power` | Separate discharge/charge power, if available; takes precedence over signed sensor | W, positive |
+| `output_home_power` | Total AC output power | W, positive |
+| `ac_input_power` | Total AC input power | W, positive |
+| `pv_inputs[].power` | DC input power per MPPT | W |
+| `solar_input_power` | Total DC input power, or complete sum of configured PV inputs | W |
+| `daily_production` / `aggr_solar` | Daily production / cumulative production (direct PV, if applicable) | kWh |
+| `aggr_charge` / `aggr_discharge` | Cumulative battery charge/discharge energy | kWh |
+| `aggr_ac_input` / `aggr_output_home` | Cumulative AC input/output energy | kWh |
+| `grid_voltage` / `grid_frequency` | Grid voltage/frequency | V / Hz |
+| `remaining_time` | Remaining charge/discharge time | min |
+| `hyper_tmp` | Suitable device temperature (e.g. transformer) | °C |
+| `packs[].entities` | Main or expansion battery sensors: SOC, temperature, cycles, voltage, current, MOS temperature, optional heating | As specified in the editor |
+| `netz_leistung` | Smart meter power at the grid connection (import positive, export negative) | W |
+| `house_power` | Existing separate household consumption sensor | W |
+| `eco_netzbezug` / `eco_einspeisung` | Cumulative grid import/export meters | Wh/kWh/MWh |
+
+**Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; household consumption and grid power require appropriate separate measurement sensors. Household consumption is not estimated from incomplete device flows. Combined SOC is capacity-weighted only when all required values are assigned.
+
+## Statistics and photos
+
+- Solar (PV profiles only), charge, discharge, AC import and AC output statistics. Day/week/month/year, total and individual devices. Requires cumulative energy meters in Wh/kWh/MWh with long-term statistics. Solar uses the total meter first, otherwise all assigned PV channel meters. Missing or incomplete intervals remain empty; period totals may be incomplete. No PV statistics for AC/ECO-only systems.
+- Optional smart meter view with grid import, export, phases (if available) and costs excluding fixed charges. Do not confuse this with the AC input of an individual storage unit.
+- In the editor under **Eigene Hintergrundbilder** (custom background images), choose two optional photos for solar and energy flow, or use `/local/datei.jpg`. Images are resized locally (max. 1200 px, 20 MB input, 600,000 characters after processing). Embedded images form part of the card configuration; sharing it also shares the photo. No external image services. Neutral default background.
+- Automatic/phone/tablet/desktop based on available card width. A wide HA panel view is recommended for desktop. The layout does not override the HA view width.
+
+## Tests
+
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs`
+
+Tests: syntax, demo/card code equality, HACS metadata, photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. No real device test, no verification of real HA entities or a production smart meter. No live Safari testing.
+
+## License
+
+The derived code, like the original project, is MIT-licensed (see [LICENSE](LICENSE)). Indevolt and Home Assistant are trademarks of their respective owners. This is not an official manufacturer project. Report bugs without serial numbers, credentials, IP addresses or private photos.
+
+## Report issues and contribute
+
+Open a [GitHub issue](https://github.com/Halo1344/indevolt-energy-community-flex/issues) with your device profile, HA and card versions, expected and actual display, and only the necessary anonymized sensor names and units. Do not publish credentials, IP addresses or serial numbers.
