@@ -33,12 +33,12 @@ Download the [demo file](vorschau.html) and open it in a browser. The HTML conta
 
 ## Installation via Home Assistant Marketplace (2026.11 or later)
 
-Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.1) does not require a GitHub account.
+Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.2) does not require a GitHub account.
 
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.1` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.2` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -84,7 +84,7 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs`
 
 Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. No real device test, no verification of real HA entities or a production smart meter. No live Safari testing.
 

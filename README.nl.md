@@ -33,12 +33,12 @@ Download het [demobestand](vorschau.html) en open het in een browser. Het HTML-b
 
 ## Installatie via Home Assistant Marketplace (vanaf 2026.11)
 
-Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.1) is geen GitHub-account nodig.
+Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.2) is geen GitHub-account nodig.
 
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.1` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.2` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
@@ -84,7 +84,7 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs`
 
 Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Geen test met echte apparaten, geen controle van echte HA-entiteiten of een slimme meter in productie. Geen live Safari-test.
 

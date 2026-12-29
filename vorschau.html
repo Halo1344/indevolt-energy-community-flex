@@ -48,7 +48,7 @@ h1{font-size:clamp(18px,3vw,26px);margin:0 0 14px}.viz-controls{display:flex;fle
 #indevolt-flex-vorschau .form-select{width:100%}
 </style>
 <script>
-// Indevolt Energy 1.0 Beta – Community-Vorlage.
+// Indevolt Energy 1.0.0-beta.2 – Community-Vorlage.
 // Eigenständige, nur lesende Karte: Entitäten im Editor oder per YAML zuordnen.
 (()=> {
 const TYPE='custom:indevolt-energy-community-flex';
@@ -68,6 +68,31 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const title=(v,fallback)=>typeof v==='string'&&v.trim()?v.trim():fallback;
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const list=v=>Array.isArray(v)?v:[];
+// Keep the live card, its scroll anchors and existing controls mounted when
+// Home Assistant pushes new sensor states. Only changed DOM nodes are patched.
+function patchChildren(parent, nextParent){
+ const desired=Array.from(nextParent.childNodes);
+ for(let i=0;i<desired.length;i++){
+  const next=desired[i],current=parent.childNodes[i];
+  if(!current){parent.appendChild(next.cloneNode(true));continue;}
+  if(current.nodeType!==next.nodeType||current.nodeName!==next.nodeName||current.namespaceURI!==next.namespaceURI){
+   parent.replaceChild(next.cloneNode(true),current);continue;
+  }
+  if(current.nodeType===1){
+   for(const a of Array.from(current.attributes))if(!next.hasAttributeNS(a.namespaceURI,a.localName))current.removeAttributeNS(a.namespaceURI,a.localName);
+   for(const a of Array.from(next.attributes))if(current.getAttributeNS(a.namespaceURI,a.localName)!==a.value)current.setAttributeNS(a.namespaceURI,a.name,a.value);
+   patchChildren(current,next);
+  }else if(current.nodeValue!==next.nodeValue)current.nodeValue=next.nodeValue;
+ }
+ while(parent.childNodes.length>desired.length)parent.removeChild(parent.lastChild);
+}
+function updateLiveMarkup(root, markup){
+ // The first render mounts the card; later renders never replace its root.
+ if(!root.firstChild||!root.ownerDocument||!root.childNodes){root.innerHTML=markup;return;}
+ const next=root.ownerDocument.createElement('template');next.innerHTML=markup;
+ patchChildren(root,next.content);
+}
+
 // Only local Home Assistant image paths and bounded image data are accepted.
 // No remote image requests, scripts or SVG data URIs.
 const PHOTO_FIELDS=['background_solar','background_flow'];
@@ -176,6 +201,7 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
   if(!this.devices.some(d=>d.hasPV)){if(this.tab==='pv')this.tab='home';if(this.energyKind==='solar')this.energyKind='charge';}
   this.open.clear();this.storageOpen.clear();
   this.configRevision=(this.configRevision||0)+1;
+  this._liveStateSnapshot=undefined;
   this.token=Symbol(); this.loaded=false; this.loading=false; this.data={}; this.error='';
   this.ecoCache={}; this.ecoBusy=false;
   if(this.h){this.render();if(this.tab==='stats')this.history();else if(this.tab==='home'&&this.config.show_ecotracker)this.ecoHistory();}
@@ -230,17 +256,18 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
   if(typeof width==='number'&&Number.isFinite(width)&&width>0)this._layoutWidth=width;
   else if(!this._layoutWidth&&this.clientWidth>0)this._layoutWidth=this.clientWidth;
   const mode=this.layoutChoice,effective=this.effectiveLayout(),card=this.shadowRoot?.querySelector?.('ha-card');
-  if(card){card.dataset.mode=mode;card.dataset.layout=effective}
+  if(card){if(card.dataset.mode!==mode)card.dataset.mode=mode;if(card.dataset.layout!==effective)card.dataset.layout=effective;}
   this.shadowRoot?.querySelectorAll?.('button[data-layout-mode]').forEach(button=>{
-   const selected=button.dataset.layoutMode===mode;button.classList.toggle('on',selected);button.setAttribute('aria-pressed',String(selected));
+   const selected=button.dataset.layoutMode===mode;button.classList.toggle('on',selected);if(button.getAttribute('aria-pressed')!==String(selected))button.setAttribute('aria-pressed',String(selected));
   });
   const note=this.shadowRoot?.querySelector?.('.layout-note');
   if(note){
-   const limited=this._layoutWidth>0&&((mode==='desktop'&&effective!=='desktop')||(mode==='tablet'&&effective==='phone'));
-   note.hidden=!limited;
-   note.textContent=limited?'Für dieses Format ist die Kartenbreite aktuell zu klein. Darstellung angepasst.':'';
+   const message=this.layoutNotice();
+   if(note.hidden!==!message)note.hidden=!message;
+   if(note.textContent!==message)note.textContent=message;
   }
  }
+ layoutNotice(){const mode=this.layoutChoice,effective=this.effectiveLayout();return this._layoutWidth>0&&((mode==='desktop'&&effective!=='desktop')||(mode==='tablet'&&effective==='phone'))?'Für dieses Format ist die Kartenbreite aktuell zu klein. Darstellung angepasst.':'';}
  layoutControls(){return `<div class="layout-modes" role="group" aria-label="Anzeigeformat">${LAYOUTS.map(([mode,label])=>`<button type="button" data-layout-mode="${mode}" class="${this.layoutChoice===mode?'on':''}" aria-pressed="${this.layoutChoice===mode}">${label}</button>`).join('')}</div>`;}
  
  sides(){return (this.devices||[]).map(d=>d.key)}
@@ -250,7 +277,19 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
  loc(){return esc(title(this.config?.location_label,''))}
  channels(key){return this.device(key)?.pv||[]}
  
- set hass(h){this.h=h;this.render();if(this.tab==='stats'&&!this.loaded&&!this.loading)this.history();if(this.tab==='home'&&this.config?.show_ecotracker!==false)this.ecoHistory();}
+ set hass(h){
+  this.h=h;
+  if(!this.config||!h)return;
+  // Keep a value snapshot even if a HA client reuses its states object.
+  // Unrelated updates do not need a render at all.
+  const snapshot=JSON.stringify(Object.values(this.roles||{}).map(id=>{
+   const state=typeof id==='string'?h.states?.[id.trim()]:undefined;
+   return [state?.state,state?.attributes?.unit_of_measurement];
+  }));
+  if(this._liveStateSnapshot!==snapshot){this._liveStateSnapshot=snapshot;this.render();}
+  if(this.tab==='stats'&&!this.loaded&&!this.loading)this.history();
+  if(this.tab==='home'&&this.config.show_ecotracker!==false)this.ecoHistory();
+ }
  v(id){let s=this.state(id)?.state;return s==null||s===''||!Number.isFinite(Number(s))?null:Number(s)}
  f(v,u='',d=0){return v==null?'—':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+u}
  p(s,k){
@@ -290,7 +329,7 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
  if(this.tab==='bat'||this.tab==='winter'){let temps=this.packs().map(a=>b(a[1],'max_temp')).filter(x=>x!=null);if(this.tab==='winter')body=this.panel((this.loc()?this.loc()+' · ':'')+'Wintermonitor',`<div class="grid">${t('Niedrigste Akkutemperatur',f(temps.length?Math.min(...temps):null,'°C',1),'#7dd3fc')}${t('Höchste Akkutemperatur',f(temps.length?Math.max(...temps):null,'°C',1),'#facc15')}</div><small>Warnfarben sind Anzeigegrenzen, keine Herstellergrenzen.</small>`);body+=this.sides().map(s=>this.panel(this.devName(s),`<div class="grid">${t('SOC',f(p(s,'electric_level'),'%'))}${t('Heizung',this.heat(s))}${t('Gerätetemperatur',f(p(s,'hyper_tmp'),'°C'))}${t('Netzspannung',f(p(s,'grid_voltage'),'V',1))}${t('Netzfrequenz',f(p(s,'grid_frequency'),'Hz',1))}${t('Restzeit',f(p(s,'remaining_time'),'min'))}${t('Kapazität',f(p(s,'total_kwh'),'kWh',2))}${t('Entladbar',f(p(s,'available_kwh'),'kWh',2))}${this.device(s)?.hasPV? t('Solar gesamt',f(p(s,'aggr_solar'),'kWh',2))+t('Solar heute',f(p(s,'daily_production'),'kWh',2)):''}${t('AC-Ausgang gesamt',f(p(s,'aggr_output_home'),'kWh',2))}${t('AC-Eingang gesamt',f(p(s,'aggr_ac_input'),'kWh',2))}${t('Ladeenergie',f(p(s,'aggr_charge'),'kWh',2))}${t('Entladeenergie',f(p(s,'aggr_discharge'),'kWh',2))}${t('Ladeleistung',f(p(s,'output_pack_power'),'W'))}${t('Entladeleistung',f(p(s,'pack_input_power'),'W'))}</div>${this.packs().filter(a=>a[0]===s).map(a=>{let id=a[1],v=b(id,'max_temp');return `<details data-pack="${id}" ${this.open.has(id)?'open':''}><summary>${a[2]} <b style="color:${this.temp(v)}">${f(v,'°C',1)}</b> · ${f(b(id,'soc_level'),'%')}</summary>${this.bar(b(id,'soc_level'))}${this.line('Leistung',f(b(id,'power'),'W'))}${this.line('Batteriestrom',f(b(id,'batcur'),'A',2))}${this.line('Gesamtspannung',f(b(id,'total_vol'),'V',2))}${this.line('Ladezyklen',f(b(id,'cycles')))}${this.line('MOS-Temperatur',f(b(id,'mos_temp'),'°C',1))}${this.line('Heizung',esc(this.state(id+'_heating')?.state==='on'?'Aktiv':this.state(id+'_heating')?.state==='off'?'Aus':'—'))}</details>`}).join('')}`)).join('');}
  if(this.tab==='stats')body=this.stats();
  if(!this.sides().length)body=this.panel('Keine Geräte konfiguriert','<small>Im Karteneditor ein Indevolt-Gerät hinzufügen.</small>');
- this.shadowRoot.innerHTML=`<style>:host{display:block;color:#edf7f7;font-family:system-ui}*{box-sizing:border-box}ha-card{display:block;width:100%;min-width:0;max-width:100%;background:#0a1823;color:#edf7f7;border-radius:22px;padding:9px;overflow:hidden}header{font-size:24px;font-weight:800;letter-spacing:2px}small{display:block;color:#9db2bc;font-size:11px;line-height:1.4}nav,.controls{display:flex;gap:4px;margin:14px 0;flex-wrap:wrap}button{background:#20333d;color:#b9cbd2;border:0;border-radius:9px;padding:10px 5px;flex:1;font:inherit;font-size:11px;cursor:pointer}button.on{background:#21483f;color:#57edba}section{min-width:0;max-width:100%;background:#122b38;border:1px solid #253a43;border-radius:17px;padding:8px;margin:10px 0}h3{font-size:15px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#1b303a;border-radius:12px;padding:12px;min-width:0}.tile strong{display:block;font-size:21px;margin:5px 0}.solar{color:#f5cd65}.green{color:#36d6a0}.hero{font-size:36px;text-align:center;font-weight:700}.gauge svg{width:100%;max-height:105px}.track{height:6px;background:#34454d;border-radius:8px;margin:8px 0}.track i{display:block;height:100%;background:#36d6a0;border-radius:8px}.stack i{display:block;background:#34454e;border:1px solid #647780;border-radius:6px;text-align:center;font-size:8px;padding:8px;margin:3px;color:#36d6a0}.flow{display:flex;flex-direction:column;align-items:center}.flowrow{display:flex;align-items:center;width:100%;justify-content:center}.node{font-size:12px;text-align:center;background:#20343d;border-radius:12px;padding:10px 5px;min-width:70px}.hub{font-size:10px;background:#21483f;border:1px solid #36d6a0;padding:10px 4px;border-radius:8px}.wire{height:25px;width:3px;background:#41545c}.wire.horizontal{height:3px;width:15px;flex:1;max-width:40px}.wire.active{background:repeating-linear-gradient(0deg,#36d6a0 0 5px,transparent 5px 10px);animation:glow 1s infinite alternate}.wire.horizontal.active{background:repeating-linear-gradient(90deg,#36d6a0 0 5px,transparent 5px 10px)}@keyframes glow{to{opacity:.35}}.module{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:#829aa8;padding:4px;border-radius:4px;margin-bottom:8px}.module i{aspect-ratio:1;background:#163b59;border:1px solid #507b99}.line{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:7px 0;border-bottom:1px solid #2a4049}details{background:#1b303a;border-radius:10px;padding:10px;margin-top:8px}summary{font-size:12px;cursor:pointer}summary b{float:none}.chart{display:flex;align-items:end;height:155px;gap:2px;border-bottom:1px solid #52636a}.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;height:100%;align-items:center;cursor:pointer}.col i{width:85%;background:#f5cd65;border-radius:3px 3px 0 0}.col small{font-size:8px}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:11px;width:100%}td,th{padding:7px;border-bottom:1px solid #34454d;text-align:right;white-space:nowrap}.storage29-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.storage29-buttons{display:flex;gap:4px}.storage29-buttons button{white-space:nowrap;padding:8px 7px}.storage29-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 14px}.storage29-pack{background:#1b303a;border-radius:10px;padding:8px 5px;margin-bottom:6px;text-align:center}.storage29-pack svg{width:100%;max-width:145px;display:block;margin:auto}.storage29-pack strong{font-size:13px}@media(prefers-reduced-motion:reduce){.storage25-wave{display:none}}
+ const markup=`<style>:host{display:block;color:#edf7f7;font-family:system-ui}*{box-sizing:border-box}ha-card{display:block;width:100%;min-width:0;max-width:100%;background:#0a1823;color:#edf7f7;border-radius:22px;padding:9px;overflow:hidden}header{font-size:24px;font-weight:800;letter-spacing:2px}small{display:block;color:#9db2bc;font-size:11px;line-height:1.4}nav,.controls{display:flex;gap:4px;margin:14px 0;flex-wrap:wrap}button{background:#20333d;color:#b9cbd2;border:0;border-radius:9px;padding:10px 5px;flex:1;font:inherit;font-size:11px;cursor:pointer}button.on{background:#21483f;color:#57edba}section{min-width:0;max-width:100%;background:#122b38;border:1px solid #253a43;border-radius:17px;padding:8px;margin:10px 0}h3{font-size:15px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#1b303a;border-radius:12px;padding:12px;min-width:0}.tile strong{display:block;font-size:21px;margin:5px 0}.solar{color:#f5cd65}.green{color:#36d6a0}.hero{font-size:36px;text-align:center;font-weight:700}.gauge svg{width:100%;max-height:105px}.track{height:6px;background:#34454d;border-radius:8px;margin:8px 0}.track i{display:block;height:100%;background:#36d6a0;border-radius:8px}.stack i{display:block;background:#34454e;border:1px solid #647780;border-radius:6px;text-align:center;font-size:8px;padding:8px;margin:3px;color:#36d6a0}.flow{display:flex;flex-direction:column;align-items:center}.flowrow{display:flex;align-items:center;width:100%;justify-content:center}.node{font-size:12px;text-align:center;background:#20343d;border-radius:12px;padding:10px 5px;min-width:70px}.hub{font-size:10px;background:#21483f;border:1px solid #36d6a0;padding:10px 4px;border-radius:8px}.wire{height:25px;width:3px;background:#41545c}.wire.horizontal{height:3px;width:15px;flex:1;max-width:40px}.wire.active{background:repeating-linear-gradient(0deg,#36d6a0 0 5px,transparent 5px 10px);animation:glow 1s infinite alternate}.wire.horizontal.active{background:repeating-linear-gradient(90deg,#36d6a0 0 5px,transparent 5px 10px)}@keyframes glow{to{opacity:.35}}.module{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:#829aa8;padding:4px;border-radius:4px;margin-bottom:8px}.module i{aspect-ratio:1;background:#163b59;border:1px solid #507b99}.line{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:7px 0;border-bottom:1px solid #2a4049}details{background:#1b303a;border-radius:10px;padding:10px;margin-top:8px}summary{font-size:12px;cursor:pointer}summary b{float:none}.chart{display:flex;align-items:end;height:155px;gap:2px;border-bottom:1px solid #52636a}.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;height:100%;align-items:center;cursor:pointer}.col i{width:85%;background:#f5cd65;border-radius:3px 3px 0 0}.col small{font-size:8px}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:11px;width:100%}td,th{padding:7px;border-bottom:1px solid #34454d;text-align:right;white-space:nowrap}.storage29-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.storage29-buttons{display:flex;gap:4px}.storage29-buttons button{white-space:nowrap;padding:8px 7px}.storage29-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 14px}.storage29-pack{background:#1b303a;border-radius:10px;padding:8px 5px;margin-bottom:6px;text-align:center}.storage29-pack svg{width:100%;max-width:145px;display:block;margin:auto}.storage29-pack strong{font-size:13px}@media(prefers-reduced-motion:reduce){.storage25-wave{display:none}}
 /* Only the surrounding placement changes; all mobile card contents stay the same. */
 .card-top{display:flex;flex-direction:column;gap:7px;min-width:0}
 .card-brand{min-width:0}
@@ -333,7 +372,8 @@ ha-card[data-layout="desktop"] .stats-table{max-height:430px;overflow:auto}
 ha-card[data-layout="desktop"] .stats-table th{position:sticky;top:0;background:#122b38;z-index:1}
 ha-card[data-layout="tablet"] .stats-plot .chart{height:200px}
 ha-card[data-layout="tablet"] .stats-table{margin-top:14px}
-</style><ha-card data-layout="${this.effectiveLayout()}" data-mode="${this.layoutChoice}"><div class="card-top"><div class="card-brand"><header>INDEVOLT <span class="green">ENERGY</span></header><small>SMART HOME · ${this.loc()?this.loc().toUpperCase()+' · ':''}1.0 BETA</small></div>${this.layoutControls()}</div><small class="layout-note" hidden></small><nav>${[['home','⌂ Übersicht'],['pv','☀ Solar'],['bat','▣ Speicher'],['winter','❄ Winter'],['stats','▥ Statistik']].filter(a=>a[0]!=='pv'||this.devices?.some(d=>d.hasPV)).map(a=>`<button data-tab="${a[0]}" class="${this.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</nav><div class="page-body ${this.tab} ${this.sides().length===0?'empty':this.sides().length===1?'single-device':this.sides().length===2?'two-devices':''} ${this.config?.show_ecotracker===false?'no-eco':''}">${body}</div></ha-card>`;
+</style><ha-card data-layout="${this.effectiveLayout()}" data-mode="${this.layoutChoice}"><div class="card-top"><div class="card-brand"><header>INDEVOLT <span class="green">ENERGY</span></header><small>SMART HOME · ${this.loc()?this.loc().toUpperCase()+' · ':''}1.0 BETA 2</small></div>${this.layoutControls()}</div><small class="layout-note" ${this.layoutNotice()?'':'hidden'}>${this.layoutNotice()}</small><nav>${[['home','⌂ Übersicht'],['pv','☀ Solar'],['bat','▣ Speicher'],['winter','❄ Winter'],['stats','▥ Statistik']].filter(a=>a[0]!=='pv'||this.devices?.some(d=>d.hasPV)).map(a=>`<button data-tab="${a[0]}" class="${this.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</nav><div class="page-body ${this.tab} ${this.sides().length===0?'empty':this.sides().length===1?'single-device':this.sides().length===2?'two-devices':''} ${this.config?.show_ecotracker===false?'no-eco':''}">${body}</div></ha-card>`;
+ updateLiveMarkup(this.shadowRoot,markup);
  this.shadowRoot.querySelectorAll('button').forEach(el=>el.onclick=()=>{let d=el.dataset;if(d.layoutMode){this.chooseLayout(d.layoutMode);return;}if(d.ecoTable!==undefined){this.ecoTableOpen=!this.ecoTableOpen;this.render();return}if(d.eco){this.ecoPeriod=d.eco;this.ecoOffset=0;this.ecoSelected=null;this.render();this.ecoHistory();return}if(d.ecoMove){this.ecoOffset=Math.min(0,this.ecoOffset+Number(d.ecoMove));this.ecoSelected=null;this.render();this.ecoHistory();return}if(d.ecoPick!==undefined){this.ecoSelected=Number(d.ecoPick);this.render();return}if(d.storage){if(this.storageOpen.has(d.storage))this.storageOpen.delete(d.storage);else this.storageOpen.add(d.storage);this.render();return}if(d.flow){this.flowSide=d.flow;this.render();return}if(d.motion){this.motion=d.motion;this.render();return}if(d.tab){this.tab=d.tab;this.render();if(this.tab==='stats')this.history();if(this.tab==='home'&&this.config?.show_ecotracker!==false)this.ecoHistory();return}if(d.energy){this.energyKind=d.energy;this.side='all';this.pv='all';this.selected=null;this.render();this.history();return}if(d.period){this.period=d.period;this.offset=0}if(d.move)this.offset=Math.min(0,this.offset+Number(d.move));if(d.side){this.side=d.side;if(this.pv!=='all'&&!this.pvChoices(this.side).includes(Number(this.pv)))this.pv='all';}if(d.pv)this.pv=d.pv;this.selected=null;this.render();if(d.period||d.move)this.history();});this.shadowRoot.querySelectorAll('details').forEach(el=>el.ontoggle=()=>{if(el.open)this.open.add(el.dataset.pack);else this.open.delete(el.dataset.pack)});this.shadowRoot.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{this.selected=Number(el.dataset.day);this.render()});this.updateLayout(this.clientWidth);}
  ecoIds(){return ['eco_netzbezug','eco_einspeisung']}
  ecoRange(){const n=new Date(),p=this.ecoPeriod,o=this.ecoOffset;return p==='day'?new Date(n.getFullYear(),n.getMonth(),n.getDate()+o):p==='month'?new Date(n.getFullYear(),n.getMonth()+o,1):p==='year'?new Date(n.getFullYear()+o,0,1):new Date(n.getFullYear()+o-4,0,1)}
