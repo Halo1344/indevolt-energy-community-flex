@@ -24,22 +24,28 @@ Quellen: [Home Assistant – Indevolt](https://www.home-assistant.io/integration
 
 [Demo-Datei](vorschau.html) herunterladen und im Browser öffnen. Die HTML-Datei enthält die installierbare Karte und simulierte Messwerte. Alle sieben Geräte sowie gemischte Anlagen sind auswählbar. Angezeigte Kapazitäten und Messwerte sind rein fiktiv, keine technischen Herstellerangaben. Fotoauswahl und Konfiguration bleiben in der laufenden Vorschau; ein Neuladen oder Wechsel der Anlage setzt die Demo zurück. Die Vorschau-Datei ist nicht als HA-Ressource vorgesehen.
 
-## Installation in Home Assistant
+## Manuelle Installation in Home Assistant
 
 1. Indevolt in Home Assistant integrieren: Gerät und HA im selben lokalen Netzwerk; die lokale HTTP-API gemäß der offiziellen Anleitung aktivieren. Vorhandene Integration in HA unter Einstellungen > Geräte & Dienste hinzufügen. Die Karte ersetzt diese Integration nicht.
 2. ZIP entpacken und `indevolt-energy-community-flex.js` in `/config/www/` kopieren. In HA unter Einstellungen > Dashboards > Ressourcen (erweiterter Modus ggf. nötig) `/local/indevolt-energy-community-flex.js` als JavaScript-Modul hinzufügen. HA-Oberfläche neu laden.
 3. Dashboard bearbeiten und Benutzerspezifische Karte `Indevolt Energy 1.0 Beta – Community Flex` auswählen oder `beispiel-ein-geraet.yaml` bzw. `kartenkonfiguration.yaml` in eine manuelle Karte kopieren. YAML-Typ: `custom:indevolt-energy-community-flex`.
 4. Im Karteneditor Geräte hinzufügen, Modell wählen, Entitäten gemäß ihrer tatsächlichen Einheit und Bedeutung zuordnen. Weitere Akkupacks ergänzen.
 
-### Installation über HACS / Marketplace (Custom Repository)
+## Installation über den Home Assistant Marketplace (ab 2026.11)
 
-1. In HACS die drei Punkte → **Benutzerdefinierte Repositories / Custom repositories** öffnen; im HA Marketplace die Option zum Hinzufügen über Link nutzen.
-2. `https://github.com/Halo1344/indevolt-energy-community-flex` einfügen, Kategorie **Dashboard** wählen, sofern abgefragt.
-3. Repository hinzufügen und die Beta installieren. Die Dashboard-Ressource und den Kartentyp prüfen; die Karte anschließend im Dashboard konfigurieren.
+Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.1) benötigt hingegen kein GitHub-Konto.
 
-**Beta, nicht im Standardkatalog und noch nicht über HACS in einer echten HA-Installation getestet.** Fiktive Demo-Messwerte werden nicht auf HA übertragen.
+1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
+2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
+3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.1` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
-Offizielle Anleitungen: [HACS – Custom repositories](https://hacs.dev/docs/faq/custom_repositories/) · [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
+
+**Beta: nicht im Standardkatalog und noch nicht über den Marketplace in einer echten HA-Installation getestet.** Fiktive Demo-Messwerte werden nicht auf HA übertragen. Die technische Metadatendatei `hacs.json` behält ihren Namen.
+
+Offizielle Anleitung: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
 
 ## Sensorzuordnung
 
@@ -80,7 +86,7 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs`
 
-Tests: Syntax, Demo-/Kartencode-Gleichheit, HACS-Metadaten, Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Kein echter Gerätetest, keine Prüfung der echten HA-Entitäten oder eines produktiven Smart Meters. Keine Live-Safari-Prüfung.
+Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Kein echter Gerätetest, keine Prüfung der echten HA-Entitäten oder eines produktiven Smart Meters. Keine Live-Safari-Prüfung.
 
 ## Lizenz
 
