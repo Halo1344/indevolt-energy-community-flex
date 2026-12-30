@@ -1,3 +1,10 @@
+# 1.0.0-beta.4
+
+- Zählerauswahl im Karteneditor: Shelly, Indevolt Smartmeter, Ecotracker und Solarman IR Zählerleser.
+- Separate, gespeicherte Zuordnung je Profil; bisherige manuelle Zuordnung unverändert, optionale Übernahme in leere Profilfelder. Nur ein Zähler gleichzeitig aktiv.
+- Einheitliche Netzleistung für Live-Fluss und Monitor, Vorzeichenwahl, W/kW/MW, vollständige Dreiphasen-Summe als Alternative zur Gesamtleistung, optionale Phasen. Statistik aus getrennten kumulativen Gesamtzählern.
+- Mehrsprachige Anleitungen und Demo erweitert. Simulationstests für die vier Profile; noch kein Praxistest an diesen Zählern.
+
 # 1.0.0-beta.3
 
 - Entladbare Restkapazität wird bei fehlender gültiger Messentität pro Gerät aus Kapazität, SOC und aktueller Entladegrenze geschätzt; vorhandene gültige Messwerte haben Vorrang. Keine angenommene Entladegrenze.

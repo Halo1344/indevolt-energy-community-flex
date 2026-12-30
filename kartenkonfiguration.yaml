@@ -3,6 +3,19 @@ layout: auto
 price_per_kwh: null
 show_ecotracker: true
 show_phases: false
+# Zählertyp: manual (bisherige Zuordnung), shelly, indevolt, ecotracker, solarman_ir
+meter_type: manual
+# Bei Auswahl eines Profils die tatsächlichen HA-Entitäten zuordnen.
+meter_profiles:
+  shelly:
+    sign: import_positive
+    entities:
+      netz_leistung: ""
+      eco_netzbezug: ""
+      eco_einspeisung: ""
+      netz_phase_a_leistung: ""
+      netz_phase_b_leistung: ""
+      netz_phase_c_leistung: ""
 entities:
   sonne: sun.sun
   netz_leistung: ""

@@ -33,12 +33,12 @@ Télécharger le [fichier de démonstration](vorschau.html) et l'ouvrir dans un 
 
 ## Installation via le Marketplace de Home Assistant (depuis 2026.11)
 
-Le Marketplace est intégré à Home Assistant et remplace HACS depuis la version 2026.11. Ce projet n'étant pas encore référencé dans le catalogue, il faut connecter un compte GitHub. Autoriser la connexion sur GitHub à l'aide du code de l'appareil, sans saisir le mot de passe GitHub dans HA. L'installation manuelle depuis la [version publiée](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) ne nécessite pas de compte GitHub.
+Le Marketplace est intégré à Home Assistant et remplace HACS depuis la version 2026.11. Ce projet n'étant pas encore référencé dans le catalogue, il faut connecter un compte GitHub. Autoriser la connexion sur GitHub à l'aide du code de l'appareil, sans saisir le mot de passe GitHub dans HA. L'installation manuelle depuis la [version publiée](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) ne nécessite pas de compte GitHub.
 
 1. En tant qu'administrateur, ouvrir **Paramètres > Marketplace** dans Home Assistant.
 2. En haut à droite, choisir **Ajouter depuis un lien** (Add from link). Si une connexion GitHub est demandée, valider le code affiché sur GitHub et revenir dans HA.
 3. Saisir `https://github.com/Halo1344/indevolt-energy-community-flex` et ajouter le dépôt. Si le type de contenu est demandé, sélectionner **Dashboard** (tableau de bord).
-4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.3` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
+4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.4` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
 5. Recharger l'interface HA. La ressource est normalement enregistrée automatiquement ; en cas de gestion des ressources en YAML, ajouter celle indiquée dans la boîte de dialogue d'installation. Ajouter la carte au tableau de bord et la configurer comme décrit ci-dessus.
 
 Pour recevoir les futures préversions, ouvrir l'appareil Marketplace du dépôt sous Paramètres > Appareils et services > Marketplace, activer l'entité **Pre-release** (désactivée par défaut), puis activer son interrupteur.
@@ -88,6 +88,15 @@ Exemple d'installation en allemand : `sensor.indevolt_cms_sf2000_haupt_ladestand
 
 Une mesure valide `available_kwh` est prioritaire. Sinon, estimation par appareil : **capacité × max(0, SOC global de l'appareil − limite de décharge) / 100**. Exemple : 5,60 kWh × (99 − 10) / 100 = 4,98 kWh. Une capacité totale valide, le SOC de l'appareil et la limite de décharge actuelle (en pourcentage) sont nécessaires. La limite est détectée si les identifiants Indevolt standard allemands/anglais non ambigus partagent le même préfixe d'appareil. Sinon, l'associer manuellement dans **Entités de l'appareil > Limite de décharge (%)**. Aucune valeur par défaut n'est supposée. Si une valeur manque, « — » s'affiche. Les appareils sont additionnés uniquement si toutes les valeurs sont disponibles ; une mesure valide du gestionnaire est prioritaire pour le total. La mention « Entladbar (geschätzt) » indique une estimation. La capacité nominale, les arrondis, le vieillissement, la température et les pertes peuvent influencer l'énergie utilisable. La carte ne modifie aucun réglage des appareils.
 
+### Sélection du compteur (à partir de la bêta 4)
+
+1. Intégrer d’abord le compteur dans Home Assistant. La carte ne communique pas directement avec les appareils.
+2. Dans l’éditeur, ouvrir **Smart Meter / Zählerauswahl** (sélection du compteur) et choisir **Shelly**, **Indevolt Smartmeter**, **Ecotracker** ou **Solarman IR Zählerleser** (lecteur IR). Un seul profil est actif. Les anciennes associations restent dans « Bisherige Zuordnung (manuell) » (association manuelle). Un bouton permet de les copier dans les champs vides d’un nouveau profil.
+3. Associer la puissance réseau totale signée (W/kW) au point de raccordement et vérifier le signe en situation réelle. Si aucun capteur total n’est configuré, la somme complète de trois capteurs de phase distincts peut être utilisée. Les phases sont facultatives ; les laisser vides pour un lecteur IR sans capteurs de phase. Aucun recours à un autre profil.
+4. Pour les statistiques, associer des compteurs cumulés totaux distincts pour le prélèvement et l’injection en Wh/kWh/MWh. Si seuls des compteurs par phase existent, utiliser au besoin des assistants HA adaptés et vérifier qu’ils représentent la mesure de facturation. Ne pas confondre prélèvement et consommation du logement : associer éventuellement un capteur de consommation indépendant sous **Manager und Hausverbrauch**.
+
+Chaque profil conserve ses propres entités et fournit la puissance réseau au flux d’énergie et au moniteur. Les valeurs indisponibles ou d’unité incompatible ne sont pas inventées. Les entités varient selon l’installation ; les quatre profils sont initialement testés avec des états simulés, sans matériel réel.
+
 ## Statistiques et photos
 
 - Statistiques solaires (profils PV uniquement), de charge, de décharge, de prélèvement AC et de sortie AC. Jour/semaine/mois/année, total et appareils individuels. Nécessite des compteurs d'énergie cumulée en Wh/kWh/MWh avec statistiques à long terme. Pour le solaire, le compteur total est privilégié, sinon tous les compteurs des canaux PV associés. Les intervalles manquants ou incomplets restent vides ; les sommes périodiques peuvent être incomplètes. Aucune statistique PV pour une installation exclusivement AC/ECO.
@@ -97,7 +106,7 @@ Une mesure valide `available_kwh` est prioritaire. Sinon, estimation par apparei
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
 Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils et alias AC, absence de MPPT pour AC/ECO, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées et changement de modèle dans l'éditeur. Tests supplémentaires : détection de la limite, priorité aux mesures, estimation, valeurs manquantes et total de plusieurs appareils. La bêta 2 a été testée dans HA sur iPhone ; la bêta 3 et un compteur intelligent en production restent à tester.
 

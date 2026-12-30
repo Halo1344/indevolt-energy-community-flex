@@ -33,12 +33,12 @@ Download the [demo file](vorschau.html) and open it in a browser. The HTML conta
 
 ## Installation via Home Assistant Marketplace (2026.11 or later)
 
-Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) does not require a GitHub account.
+Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) does not require a GitHub account.
 
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.3` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.4` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -88,6 +88,15 @@ Example from a German installation: `sensor.indevolt_cms_sf2000_haupt_ladestand`
 
 A valid measured `available_kwh` takes precedence. Otherwise, each device is estimated as **capacity × max(0, device SOC − discharge limit) / 100**. Example: 5.60 kWh × (99 − 10) / 100 = 4.98 kWh. A valid total capacity, device SOC and current discharge limit (percent) are required. The limit is detected for unambiguous German/English default Indevolt entity IDs sharing the same device prefix. For renamed, different or ambiguous IDs, map it manually under **Device entities > Discharge limit (%)**. No default limit is assumed; missing required values display “—”. Multiple devices are summed only when all values are available; a valid manager measurement takes precedence for the total. Estimates are labelled “Entladbar (geschätzt)” (dischargeable, estimated). Rated capacity, rounding, ageing, temperature and losses may affect usable energy. The card does not change device settings.
 
+### Smart meter selection (from Beta 4)
+
+1. Integrate the meter into Home Assistant first. The card does not connect directly to devices.
+2. In the card editor open **Smart Meter / Zählerauswahl** (meter selection) and choose **Shelly**, **Indevolt Smartmeter**, **Ecotracker** or **Solarman IR Zählerleser** (IR meter reader). Only one profile is active. Existing mappings remain in “Bisherige Zuordnung (manuell)” (previous/manual mapping). A button can copy these mappings into empty fields of a new profile.
+3. Assign signed total grid power at the grid connection (W/kW). Verify the sign against actual import/export. If no total sensor is assigned, the complete sum of three distinct phase sensors can be used. Phases are optional; leave them empty for an IR reader without phase sensors. No fallback to another profile.
+4. For statistics assign separate cumulative total import and export counters in Wh/kWh/MWh. If only per-phase energy counters exist, use suitable HA helpers if necessary and verify that they reflect billing meter readings. Do not equate import with household consumption: optionally assign an independent house-consumption sensor under **Manager und Hausverbrauch**.
+
+Each profile stores its own entities and supplies the selected grid power to the live energy flow and meter monitor. Missing/unavailable readings or incompatible units do not produce invented values. Entity IDs vary by installation; the four profiles are initially tested using simulated states, not real meter hardware.
+
 ## Statistics and photos
 
 - Solar (PV profiles only), charge, discharge, AC import and AC output statistics. Day/week/month/year, total and individual devices. Requires cumulative energy meters in Wh/kWh/MWh with long-term statistics. Solar uses the total meter first, otherwise all assigned PV channel meters. Missing or incomplete intervals remain empty; period totals may be incomplete. No PV statistics for AC/ECO-only systems.
@@ -97,7 +106,7 @@ A valid measured `available_kwh` takes precedence. Otherwise, each device is est
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
 Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. Additional tests: discharge-limit detection, measurement precedence, estimation, missing values and multi-device totals. Beta 2 was tested in live HA on iPhone; Beta 3 and a production smart meter have not yet been tested.
 

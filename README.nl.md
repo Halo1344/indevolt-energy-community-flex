@@ -33,12 +33,12 @@ Download het [demobestand](vorschau.html) en open het in een browser. Het HTML-b
 
 ## Installatie via Home Assistant Marketplace (vanaf 2026.11)
 
-Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) is geen GitHub-account nodig.
+Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) is geen GitHub-account nodig.
 
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.3` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.4` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
@@ -88,6 +88,15 @@ Voorbeeld van een Duitse installatie: `sensor.indevolt_cms_sf2000_haupt_ladestan
 
 Een geldige meting `available_kwh` heeft voorrang. Anders wordt per apparaat geschat: **capaciteit × max(0, totale SOC van het apparaat − ontlaadgrens) / 100**. Voorbeeld: 5,60 kWh × (99 − 10) / 100 = 4,98 kWh. Een geldige totale capaciteit, SOC en actuele ontlaadgrens (procent) zijn vereist. De grens wordt automatisch herkend bij eenduidige Duitse/Engelse standaard-ID's van Indevolt met hetzelfde apparaatvoorvoegsel. Koppel bij afwijkende, hernoemde of dubbelzinnige ID's de entiteit handmatig onder **Apparaatentiteiten > Ontlaadgrens (%)**. Er wordt geen standaardwaarde aangenomen. Bij ontbrekende waarden verschijnt ‘—’. Meerdere apparaten worden alleen bij volledige waarden opgeteld; een geldige managermeting heeft voorrang voor het totaal. ‘Entladbar (geschätzt)’ betekent geschat ontlaadbaar. Nominale capaciteit, afronding, veroudering, temperatuur en verliezen kunnen de bruikbare energie beïnvloeden. De kaart wijzigt geen apparaatinstellingen.
 
+### Keuze van de slimme meter (vanaf bèta 4)
+
+1. Integreer de meter eerst in Home Assistant. De kaart maakt geen directe verbinding met apparaten.
+2. Open **Smart Meter / Zählerauswahl** (meterkeuze) in de kaarteditor en kies **Shelly**, **Indevolt Smartmeter**, **Ecotracker** of **Solarman IR Zählerleser** (IR-meterlezer). Er is slechts één profiel actief. Bestaande koppelingen blijven behouden onder ‘Bisherige Zuordnung (manuell)’ (vorige handmatige koppeling). Via een knop kunnen ze naar lege velden van een nieuw profiel worden gekopieerd.
+3. Koppel het totale netvermogen met teken (W/kW) op de netaansluiting en controleer de richting aan de hand van werkelijke afname en teruglevering. Zonder gekoppelde totaalsensor kan de volledige som van drie verschillende fasesensoren worden gebruikt. Fasen zijn optioneel; laat ze leeg bij een IR-lezer zonder fasesensoren. Geen terugval op een ander profiel.
+4. Koppel voor statistieken afzonderlijke cumulatieve totale afname- en terugleveringstellers in Wh/kWh/MWh. Als alleen energietellers per fase beschikbaar zijn, gebruik zo nodig geschikte HA-helpers en controleer of ze de facturatiemeting correct weergeven. Verwar netafname niet met huisverbruik: koppel eventueel een afzonderlijke huisverbruikssensor onder **Manager und Hausverbrauch**.
+
+Elk profiel bewaart zijn eigen entiteiten en levert het gekozen netvermogen aan de live energiestroom en de metermonitor. Ontbrekende waarden of ongeschikte eenheden leiden niet tot verzonnen metingen. Entiteits-ID’s verschillen per installatie; de vier profielen zijn aanvankelijk met gesimuleerde toestanden getest, niet met echte meters.
+
 ## Statistieken en foto's
 
 - Statistieken voor zonne-energie (alleen PV-profielen), laden, ontladen, AC-afname en AC-uitgang. Dag/week/maand/jaar, totaal en per apparaat. Vereist cumulatieve energiemeters in Wh/kWh/MWh met langetermijnstatistieken. Voor zonne-energie krijgt de totaalmeter voorrang, anders worden alle gekoppelde PV-kanaalmeters gebruikt. Ontbrekende of onvolledige intervallen blijven leeg; periodetotalen kunnen onvolledig zijn. Geen PV-statistieken voor installaties met uitsluitend AC/ECO.
@@ -97,7 +106,7 @@ Een geldige meting `available_kwh` heeft voorrang. Anders wordt per apparaat ges
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
 Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Extra tests: herkenning van de ontlaadgrens, voorrang van metingen, schatting, ontbrekende waarden en totalen van meerdere apparaten. Bèta 2 is in echte HA op iPhone getest; bèta 3 en een slimme meter in productie nog niet.
 

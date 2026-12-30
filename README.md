@@ -33,12 +33,12 @@ Quellen: [Home Assistant – Indevolt](https://www.home-assistant.io/integration
 
 ## Installation über den Home Assistant Marketplace (ab 2026.11)
 
-Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.3) benötigt hingegen kein GitHub-Konto.
+Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) benötigt hingegen kein GitHub-Konto.
 
 1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
 3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
-4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.3` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.4` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
 5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
 Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
@@ -88,6 +88,15 @@ Beispiel für eine deutsche Installation: `sensor.indevolt_cms_sf2000_haupt_lade
 
 Ein gültiger Messsensor `available_kwh` hat Vorrang. Andernfalls schätzt die Karte je Gerät: **Kapazität × max(0, Gesamt-SOC − Entladegrenze) / 100**. Beispiel: 5,60 kWh × (99 − 10) / 100 = 4,98 kWh. Voraussetzung sind eine gültige Gesamtkapazität, der Geräte-SOC und die aktuelle Entladegrenze (Prozent). Bei eindeutigen deutschen/englischen Indevolt-Standard-Entitäts-IDs mit gleichem Gerätepräfix wird die Grenze automatisch erkannt; bei umbenannten, abweichenden oder mehrdeutigen IDs im Karteneditor unter **Geräte-Entitäten > Entladegrenze (%)** manuell zuordnen. Kein angenommener Standardwert. Fehlt ein benötigter Wert, bleibt die Anzeige „—“. Mehrere Geräte werden nur bei vollständigen Werten summiert; ein gültiger Manager-Messsensor hat beim Gesamtwert Vorrang. Berechnete Werte werden als „Entladbar (geschätzt)“ angezeigt: Nennkapazität, Rundung, Alterung, Temperatur und Verluste können die tatsächlich nutzbare Energie beeinflussen. Die Karte ändert keine Geräteeinstellungen.
 
+### Smart Meter / Zählerauswahl (ab Beta 4)
+
+1. Den gewünschten Zähler zuerst in Home Assistant integrieren. Die Karte kommuniziert nicht direkt mit den Geräten.
+2. Im Karteneditor **Smart Meter / Zählerauswahl** öffnen und unter **Zählertyp** zwischen **Shelly**, **Indevolt Smartmeter**, **Ecotracker** und **Solarman IR Zählerleser** wählen. Nur ein Zählerprofil ist gleichzeitig aktiv. Die bisherigen Zuordnungen bleiben unter „Bisherige Zuordnung (manuell)“ erhalten. Über die Schaltfläche können sie bei Bedarf in leere Felder eines neuen Profils übernommen werden.
+3. Die vorzeichenbehaftete Gesamt-Netzleistung am Netzanschluss (W/kW) zuordnen und das Vorzeichen anhand realer Netzbezug-/Einspeisewerte prüfen. Wenn kein Gesamtsensor zugeordnet ist, kann die vollständige Summe dreier unterschiedlicher Phasen verwendet werden. Phasen sind optional; für einen IR-Zähler ohne Phasensensoren bleiben sie leer. Kein Rückgriff auf Daten eines anderen Profils.
+4. Für die Statistik separate kumulative Gesamtzähler für Bezug und Einspeisung in Wh/kWh/MWh zuordnen. Bietet die Integration nur Einzelphasen-Energiezähler, ggf. geeignete HA-Helfer für Gesamtzähler verwenden; prüfen, ob diese die Abrechnungsmessung korrekt repräsentieren. Kein Hausverbrauch aus Netzbezug ableiten: unter **Manager und Hausverbrauch** einen eigenständigen Hausverbrauchssensor zuordnen (optional).
+
+Die Profile speichern ihre Entitäten unabhängig und verwenden die ausgewählte Netzleistung im Live-Energiefluss und Energiemonitor. Bei fehlenden/falschen Einheiten oder nicht verfügbaren Messwerten keine erfundenen Daten. Geräte und Entitätsnamen sind installationsabhängig; die vier Zählerprofile werden zunächst mit simulierten Zuständen getestet, nicht an realen Shelly-, Indevolt-, Ecotracker- oder Solarman-Geräten.
+
 ## Statistik und Fotos
 
 - Statistik für Solar (nur PV-Profile), Laden, Entladen, AC-Bezug, AC-Ausgang. Tag/Woche/Monat/Jahr, Gesamt und einzelne Geräte. Benötigt kumulative Energiezähler in Wh/kWh/MWh mit Langzeitstatistik. Für Solar wird der Gesamtzähler bevorzugt, sonst alle zugeordneten PV-Kanalzähler. Fehlende oder unvollständige Intervalle bleiben leer; Periodensummen können unvollständig sein. Keine PV-Statistik für reine AC/ECO-Anlage.
@@ -97,7 +106,7 @@ Ein gültiger Messsensor `available_kwh` hat Vorrang. Andernfalls schätzt die K
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
 Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Zusätzlich: automatische Entladegrenze, Messwertvorrang, Berechnung, fehlende Werte und Mehrgeräte-Summen. Beta 2 wurde im echten HA auf dem iPhone geprüft; Beta 3 und produktiver Smart Meter noch nicht.
 
