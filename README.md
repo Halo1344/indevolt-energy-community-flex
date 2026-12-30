@@ -33,12 +33,12 @@ Quellen: [Home Assistant – Indevolt](https://www.home-assistant.io/integration
 
 ## Installation über den Home Assistant Marketplace (ab 2026.11)
 
-Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) benötigt hingegen kein GitHub-Konto.
+Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases) benötigt hingegen kein GitHub-Konto.
 
 1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
 3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
-4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.5` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.6` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
 5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
 Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
@@ -105,7 +105,7 @@ Ein gültiger separater Hausverbrauchssensor hat Vorrang. Ohne diesen berechnet 
 
 - Statistik für Solar (nur PV-Profile), Laden, Entladen, AC-Bezug, AC-Ausgang. Tag/Woche/Monat/Jahr, Gesamt und einzelne Geräte. Benötigt kumulative Energiezähler in Wh/kWh/MWh mit Langzeitstatistik. Für Solar wird der Gesamtzähler bevorzugt, sonst alle zugeordneten PV-Kanalzähler. Fehlende oder unvollständige Intervalle bleiben leer; Periodensummen können unvollständig sein. Keine PV-Statistik für reine AC/ECO-Anlage.
 - Optional Smart-Meter-Ansicht mit Netzbezug, Einspeisung, Phasen (nur wenn vorhanden) und Kosten ohne Grundpreis. Nicht mit dem AC-Eingang eines einzelnen Speichers verwechseln.
-- Im Editor unter **Eigene Hintergrundbilder** zwei optionale Fotos für Solar und Energiefluss auswählen, oder `/local/datei.jpg` verwenden. Bilder werden lokal verkleinert (max. 1200 px, 20 MB Eingang, 600.000 Zeichen nach Verarbeitung). Eingebettete Bilder sind Bestandteil der Kartenkonfiguration; wer diese weitergibt, gibt auch das Foto weiter. Keine externen Bilddienste. Neutraler Standardhintergrund.
+- Im Editor unter **Eigene Hintergrundbilder** zwei optionale Fotos für Solar und Energiefluss auswählen, oder `/local/datei.jpg` verwenden. Bilder werden lokal verkleinert (max. 1200 px, 20 MB Eingang, 600.000 Zeichen nach Verarbeitung). Eingebettete Bilder sind Bestandteil der Kartenkonfiguration; wer diese weitergibt, gibt auch das Foto weiter. Keine externen Bilddienste. Neutraler Standardhintergrund. Eigene Solar-Fotos werden ab Beta 6 ohne zusätzlichen Dunkelfilter angezeigt, auch nachts.
 - Automatisch/Handy/Tablet/Rechner nach verfügbarer Kartenbreite. Breite Panel-Ansicht in HA empfohlen für Desktop. Das Layout überschreibt keine HA-Ansichtsbreite.
 
 ## Tests

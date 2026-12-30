@@ -1,7 +1,8 @@
-// Indevolt Energy 1.0.0-beta.5 – Community-Vorlage.
+// Indevolt Energy 1.0.0-beta.6 – Community-Vorlage.
 // Eigenständige, nur lesende Karte: Entitäten im Editor oder per YAML zuordnen.
 (()=> {
 const TYPE='custom:indevolt-energy-community-flex';
+const DISPLAY_VERSION='1.0 BETA 6';
 const LAYOUTS=[['auto','Automatisch'],['phone','Handy'],['tablet','Tablet'],['desktop','Rechner']];
 const isLayout=v=>LAYOUTS.some(([k])=>k===v);
 const layoutMode=v=>isLayout(v)?v:'auto';
@@ -55,7 +56,8 @@ const safePhoto=value=>{
 };
 const solarBg=(value,night,hero=false)=>{
  const photo=safePhoto(value);
- if(photo)return 'linear-gradient('+ (night?'#07121dbb,#07121dcc':hero?'#07121d33,#07121d55':'#07121d44,#07121d88') +'),url('+photo+') center/cover';
+ // Preserve the original brightness of custom photos, even at night.
+ if(photo)return 'url('+photo+') center/cover';
  return hero?'radial-gradient(ellipse at 85% 15%,#806a28 0%,transparent 55%),linear-gradient(145deg,#173b56,#0d2539 62%,#12202c)':'linear-gradient(145deg,'+(night?'#101e2b,#101a25':'#294f6b,#132c40 65%,#12202c')+')';
 };
 async function photoFromFile(file){
@@ -439,7 +441,7 @@ ha-card[data-layout="desktop"] .stats-table{max-height:430px;overflow:auto}
 ha-card[data-layout="desktop"] .stats-table th{position:sticky;top:0;background:#122b38;z-index:1}
 ha-card[data-layout="tablet"] .stats-plot .chart{height:200px}
 ha-card[data-layout="tablet"] .stats-table{margin-top:14px}
-</style><ha-card data-layout="${this.effectiveLayout()}" data-mode="${this.layoutChoice}"><div class="card-top"><div class="card-brand"><header>INDEVOLT <span class="green">ENERGY</span></header><small>SMART HOME · ${this.loc()?this.loc().toUpperCase()+' · ':''}1.0 BETA 4</small></div>${this.layoutControls()}</div><small class="layout-note" ${this.layoutNotice()?'':'hidden'}>${this.layoutNotice()}</small><nav>${[['home','⌂ Übersicht'],['pv','☀ Solar'],['bat','▣ Speicher'],['winter','❄ Winter'],['stats','▥ Statistik']].filter(a=>a[0]!=='pv'||this.devices?.some(d=>d.hasPV)).map(a=>`<button data-tab="${a[0]}" class="${this.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</nav><div class="page-body ${this.tab} ${this.sides().length===0?'empty':this.sides().length===1?'single-device':this.sides().length===2?'two-devices':''} ${this.config?.show_ecotracker===false?'no-eco':''}">${body}</div></ha-card>`;
+</style><ha-card data-layout="${this.effectiveLayout()}" data-mode="${this.layoutChoice}"><div class="card-top"><div class="card-brand"><header>INDEVOLT <span class="green">ENERGY</span></header><small>SMART HOME · ${this.loc()?this.loc().toUpperCase()+' · ':''}${DISPLAY_VERSION}</small></div>${this.layoutControls()}</div><small class="layout-note" ${this.layoutNotice()?'':'hidden'}>${this.layoutNotice()}</small><nav>${[['home','⌂ Übersicht'],['pv','☀ Solar'],['bat','▣ Speicher'],['winter','❄ Winter'],['stats','▥ Statistik']].filter(a=>a[0]!=='pv'||this.devices?.some(d=>d.hasPV)).map(a=>`<button data-tab="${a[0]}" class="${this.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</nav><div class="page-body ${this.tab} ${this.sides().length===0?'empty':this.sides().length===1?'single-device':this.sides().length===2?'two-devices':''} ${this.config?.show_ecotracker===false?'no-eco':''}">${body}</div></ha-card>`;
  updateLiveMarkup(this.shadowRoot,markup);
  this.shadowRoot.querySelectorAll('button').forEach(el=>el.onclick=()=>{let d=el.dataset;if(d.layoutMode){this.chooseLayout(d.layoutMode);return;}if(d.ecoTable!==undefined){this.ecoTableOpen=!this.ecoTableOpen;this.render();return}if(d.eco){this.ecoPeriod=d.eco;this.ecoOffset=0;this.ecoSelected=null;this.render();this.ecoHistory();return}if(d.ecoMove){this.ecoOffset=Math.min(0,this.ecoOffset+Number(d.ecoMove));this.ecoSelected=null;this.render();this.ecoHistory();return}if(d.ecoPick!==undefined){this.ecoSelected=Number(d.ecoPick);this.render();return}if(d.storage){if(this.storageOpen.has(d.storage))this.storageOpen.delete(d.storage);else this.storageOpen.add(d.storage);this.render();return}if(d.flow){this.flowSide=d.flow;this.render();return}if(d.motion){this.motion=d.motion;this.render();return}if(d.tab){this.tab=d.tab;this.render();if(this.tab==='stats')this.history();if(this.tab==='home'&&this.config?.show_ecotracker!==false)this.ecoHistory();return}if(d.energy){this.energyKind=d.energy;this.side='all';this.pv='all';this.selected=null;this.render();this.history();return}if(d.period){this.period=d.period;this.offset=0}if(d.move)this.offset=Math.min(0,this.offset+Number(d.move));if(d.side){this.side=d.side;if(this.pv!=='all'&&!this.pvChoices(this.side).includes(Number(this.pv)))this.pv='all';}if(d.pv)this.pv=d.pv;this.selected=null;this.render();if(d.period||d.move)this.history();});this.shadowRoot.querySelectorAll('details').forEach(el=>el.ontoggle=()=>{if(el.open)this.open.add(el.dataset.pack);else this.open.delete(el.dataset.pack)});this.shadowRoot.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{this.selected=Number(el.dataset.day);this.render()});this.updateLayout(this.clientWidth);}
  ecoIds(){return ['eco_netzbezug','eco_einspeisung']}

@@ -1,3 +1,9 @@
+# 1.0.0-beta.6
+
+- Solaransicht: Eigene Hintergrundfotos tagsüber und nachts ohne zusätzliche Abdunklung anzeigen. Lesbarkeit durch Textschatten und halbtransparente PV-Kacheln erhalten.
+- Versionsangabe im Kartenkopf auf Beta 6 korrigiert (in Beta 5 stand fälschlich Beta 4).
+- Regressionstest für beide Solar-Fotobereiche bei Tag und Nacht.
+
 # 1.0.0-beta.5
 
 - Live-Energiefluss: Hausverbrauch aus der vollständigen AC-Leistungsbilanz mit Netzleistung, allen AC-Ausgängen und AC-Eingängen. Anzeige „Gesamt · berechnet“, auch in der einzelnen Geräteansicht.

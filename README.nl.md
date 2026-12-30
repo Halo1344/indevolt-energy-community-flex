@@ -33,12 +33,12 @@ Download het [demobestand](vorschau.html) en open het in een browser. Het HTML-b
 
 ## Installatie via Home Assistant Marketplace (vanaf 2026.11)
 
-Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) is geen GitHub-account nodig.
+Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases) is geen GitHub-account nodig.
 
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.5` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.6` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
@@ -105,7 +105,7 @@ Een geldige afzonderlijke huisverbruikssensor heeft voorrang. Anders wordt het t
 
 - Statistieken voor zonne-energie (alleen PV-profielen), laden, ontladen, AC-afname en AC-uitgang. Dag/week/maand/jaar, totaal en per apparaat. Vereist cumulatieve energiemeters in Wh/kWh/MWh met langetermijnstatistieken. Voor zonne-energie krijgt de totaalmeter voorrang, anders worden alle gekoppelde PV-kanaalmeters gebruikt. Ontbrekende of onvolledige intervallen blijven leeg; periodetotalen kunnen onvolledig zijn. Geen PV-statistieken voor installaties met uitsluitend AC/ECO.
 - Optionele slimme-meterweergave met netafname, teruglevering, fasen (indien beschikbaar) en kosten exclusief vaste kosten. Niet verwarren met de AC-ingang van een afzonderlijk opslagapparaat.
-- Kies in de editor onder **Eigene Hintergrundbilder** (eigen achtergrondafbeeldingen) twee optionele foto's voor zonne-energie en energiestroom, of gebruik `/local/datei.jpg`. Afbeeldingen worden lokaal verkleind (max. 1200 px, invoer max. 20 MB, 600.000 tekens na verwerking). Ingesloten afbeeldingen maken deel uit van de kaartconfiguratie; wie deze deelt, deelt ook de foto. Geen externe afbeeldingsdiensten. Neutrale standaardachtergrond.
+- Kies in de editor onder **Eigene Hintergrundbilder** (eigen achtergrondafbeeldingen) twee optionele foto's voor zonne-energie en energiestroom, of gebruik `/local/datei.jpg`. Afbeeldingen worden lokaal verkleind (max. 1200 px, invoer max. 20 MB, 600.000 tekens na verwerking). Ingesloten afbeeldingen maken deel uit van de kaartconfiguratie; wie deze deelt, deelt ook de foto. Geen externe afbeeldingsdiensten. Neutrale standaardachtergrond. Vanaf bèta 6 behouden eigen zonne-energiefoto’s hun oorspronkelijke helderheid, ook ’s nachts.
 - Automatisch/telefoon/tablet/computer, afhankelijk van de beschikbare kaartbreedte. Voor desktop wordt een brede HA-paneelweergave aanbevolen. De lay-out overschrijft de HA-weergavebreedte niet.
 
 ## Tests

@@ -33,12 +33,12 @@ Download the [demo file](vorschau.html) and open it in a browser. The HTML conta
 
 ## Installation via Home Assistant Marketplace (2026.11 or later)
 
-Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) does not require a GitHub account.
+Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases) does not require a GitHub account.
 
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.5` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.6` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -105,7 +105,7 @@ A valid dedicated household consumption sensor takes precedence. Otherwise, tota
 
 - Solar (PV profiles only), charge, discharge, AC import and AC output statistics. Day/week/month/year, total and individual devices. Requires cumulative energy meters in Wh/kWh/MWh with long-term statistics. Solar uses the total meter first, otherwise all assigned PV channel meters. Missing or incomplete intervals remain empty; period totals may be incomplete. No PV statistics for AC/ECO-only systems.
 - Optional smart meter view with grid import, export, phases (if available) and costs excluding fixed charges. Do not confuse this with the AC input of an individual storage unit.
-- In the editor under **Eigene Hintergrundbilder** (custom background images), choose two optional photos for solar and energy flow, or use `/local/datei.jpg`. Images are resized locally (max. 1200 px, 20 MB input, 600,000 characters after processing). Embedded images form part of the card configuration; sharing it also shares the photo. No external image services. Neutral default background.
+- In the editor under **Eigene Hintergrundbilder** (custom background images), choose two optional photos for solar and energy flow, or use `/local/datei.jpg`. Images are resized locally (max. 1200 px, 20 MB input, 600,000 characters after processing). Embedded images form part of the card configuration; sharing it also shares the photo. No external image services. Neutral default background. From Beta 6, custom solar photos retain their original brightness, including at night.
 - Automatic/phone/tablet/desktop based on available card width. A wide HA panel view is recommended for desktop. The layout does not override the HA view width.
 
 ## Tests

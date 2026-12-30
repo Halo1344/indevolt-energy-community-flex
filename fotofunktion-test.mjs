@@ -46,6 +46,21 @@ assert.match(card.shadowRoot.innerHTML, /<image href="\/local\/haus.webp"/);
 card.tab = 'pv';
 card.render();
 assert.match(card.shadowRoot.innerHTML, /url\(\/local\/solar%20dach.jpg\)/);
+// A custom solar photo must retain its brightness at all times, both in the
+// total PV hero and behind the channel tiles. The conventional text shadow and
+// tile backgrounds remain for legibility.
+for (const state of ['above_horizon', 'below_horizon']) {
+  card.setConfig({ ...config, background_solar: '/local/solar dach.jpg', entities: { sonne: 'sun.sun' } });
+  card.hass = { states: { 'sun.sun': { state, attributes: {} } } };
+  card.tab = 'pv';
+  card.render();
+  const backgrounds = [...card.shadowRoot.innerHTML.matchAll(/background:([^;"]*url\(\/local\/solar%20dach\.jpg\)[^;"]*)/g)].map(m=>m[1]);
+  assert.ok(backgrounds.length >= 2, 'Solar hero and device channel background must both use the picture');
+  for (const bg of backgrounds) assert.equal(bg, 'url(/local/solar%20dach.jpg) center/cover');
+  assert.match(card.shadowRoot.innerHTML, /text-shadow:0 2px 5px #000/);
+  assert.match(card.shadowRoot.innerHTML, /1\.0 BETA 6/);
+}
+
 card.setConfig({ ...config, background_solar: 'https://example.com/extern.jpg', background_flow: 'javascript:alert(1)' });
 assert.equal(card.config.background_solar, undefined);
 assert.equal(card.config.background_flow, undefined);
