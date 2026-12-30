@@ -38,7 +38,7 @@ Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.7` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.8` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
@@ -69,7 +69,7 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 | `available_kwh` | Resterende ontlaadbare capaciteit, als er een geschikte meetsensor is | kWh |
 | `discharge_limit` | Ontlaadgrens (automatisch bij eenduidige standaard-ID of handmatig koppelen) | % |
 | `battery_power` | Accuvermogen met positief/negatief teken | W |
-| `output_pack_power` / `pack_input_power` | Afzonderlijk ontlaad-/laadvermogen, indien beschikbaar; krijgt voorrang boven sensor met teken | W, positief |
+| `output_pack_power` / `pack_input_power` | Afzonderlijk laad-/ontlaadvermogen, indien beschikbaar; krijgt voorrang boven sensor met teken | W, positief |
 | `output_home_power` | Totaal AC-uitgangsvermogen | W, positief |
 | `ac_input_power` | Totaal AC-ingangsvermogen | W, positief |
 | `pv_inputs[].power` | DC-ingangsvermogen per MPPT | W |
@@ -86,6 +86,8 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 | `eco_netzbezug` / `eco_einspeisung` | Cumulatieve meters voor afname/teruglevering aan het net | Wh/kWh/MWh |
 
 **Tekenconventie:** kies per apparaat in de kaarteditor positief = laden (standaardaanname) of positief = ontladen. Vergelijk dit vóór productiegebruik met een werkelijke laad-/ontlaadsituatie. Ontbrekende sensoren worden als ‘—’ weergegeven. De kaart genereert geen meetwaarden. Optionele waarden die niet door de integratie worden geleverd, blijven leeg, behalve de als schatting aangeduide ontlaadbare capaciteit en het berekende huisverbruik; geschikte helpers of aanvullende sensoren kunnen later worden toegevoegd. Afhankelijk van de sensor kan het apparaatvermogen ook noodstroom- of bypassstromen omvatten; netvermogen vereist een meting bij de netaansluiting; de berekening van het huisverbruik vereist volledige en passende AC-metingen. De totale SOC van meerdere apparaten wordt capaciteitsgewogen berekend, uitsluitend bij volledige sensorkoppeling.
+
+**Ontlaadweergave (Beta 8):** Bij een bevestigde AC-uitgang van 0 W blijft de ontlaadanimatie van dat apparaat uit. Het nog gemelde accuvermogen blijft zichtbaar met “Ohne AC-Abgabe” (geen AC-afgifte). Dit kan eigen verbruik of een vertraagde sensorwaarde zijn; zonder aanvullende meting is de oorzaak niet eenduidig. Stand-by verschijnt pas als het laad- en ontlaadvermogen beide 0 W melden. Het ingestelde teken blijft per apparaat behouden; positief = ontladen was juist voor de geteste SF3000 Hybrid Pro.
 
 ### Laadniveau van de hoofdaccu activeren
 

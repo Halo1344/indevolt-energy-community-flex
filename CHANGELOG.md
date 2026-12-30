@@ -1,3 +1,10 @@
+# 1.0.0-beta.8
+
+- Akku- und AC-Leistung getrennt: Bei bestätigtem AC-Ausgang von 0 W stoppt die Entladeanimation pro Gerät. Gemeldete Akkuleistung bleibt im Energiefluss und Speicher sichtbar, mit „Ohne AC-Abgabe“. Keine künstliche Nullsetzung oder Annahme der Ursache; unbekannte AC-Werte sind nicht null.
+- Standby erst bei gemeldeten 0 W Lade- und Entladeleistung. Gleichzeitige Lade-/Entladewerte werden nicht als Standby dargestellt. Vorzeichenwahl und bestehende Entitätszuordnungen bleiben unverändert.
+- Praxistest Beta 7 am SF3000 Hybrid Pro: Einstellung „Positiv = Entladen“ bestätigte die Richtung; nach Entladestopp AC-Ausgang 0 W, Akku vorübergehend 31 W und später 0 W. Beta 8 bildet diese Situation in neuen Regressionstests ab; erneuter Gerätetest erforderlich.
+- Demo und vier Installationsanleitungen aktualisiert.
+
 # 1.0.0-beta.7
 
 - Optionaler Einrichtungsassistent im Karteneditor: erkannte Indevolt-Geräte und Smart Meter auswählen, eindeutige Entitäten gerätebezogen vorschlagen, MPPT/akzeptierte Akkupack-Sensoren erkennen und Vorschläge vor Übernahme kontrollieren.

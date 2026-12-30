@@ -38,7 +38,7 @@ Le Marketplace est intégré à Home Assistant et remplace HACS depuis la versio
 1. En tant qu'administrateur, ouvrir **Paramètres > Marketplace** dans Home Assistant.
 2. En haut à droite, choisir **Ajouter depuis un lien** (Add from link). Si une connexion GitHub est demandée, valider le code affiché sur GitHub et revenir dans HA.
 3. Saisir `https://github.com/Halo1344/indevolt-energy-community-flex` et ajouter le dépôt. Si le type de contenu est demandé, sélectionner **Dashboard** (tableau de bord).
-4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.7` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
+4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.8` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
 5. Recharger l'interface HA. La ressource est normalement enregistrée automatiquement ; en cas de gestion des ressources en YAML, ajouter celle indiquée dans la boîte de dialogue d'installation. Ajouter la carte au tableau de bord et la configurer comme décrit ci-dessus.
 
 Pour recevoir les futures préversions, ouvrir l'appareil Marketplace du dépôt sous Paramètres > Appareils et services > Marketplace, activer l'entité **Pre-release** (désactivée par défaut), puis activer son interrupteur.
@@ -69,7 +69,7 @@ Les clés YAML internes ne sont pas des identifiants d'entités HA. Sélectionne
 | `available_kwh` | Capacité restante déchargeable, si un capteur de mesure adapté existe | kWh |
 | `discharge_limit` | Limite de décharge (automatique si identifiants standard non ambigus, ou association manuelle) | % |
 | `battery_power` | Puissance signée de la batterie | W |
-| `output_pack_power` / `pack_input_power` | Puissance de décharge/charge distincte, si disponible ; prioritaire sur le capteur signé | W, positif |
+| `output_pack_power` / `pack_input_power` | Puissance de charge/décharge distincte, si disponible ; prioritaire sur le capteur signé | W, positif |
 | `output_home_power` | Puissance totale de sortie AC | W, positif |
 | `ac_input_power` | Puissance totale d'entrée AC | W, positif |
 | `pv_inputs[].power` | Puissance d'entrée CC par MPPT | W |
@@ -86,6 +86,8 @@ Les clés YAML internes ne sont pas des identifiants d'entités HA. Sélectionne
 | `eco_netzbezug` / `eco_einspeisung` | Compteurs cumulés de prélèvement/injection réseau | Wh/kWh/MWh |
 
 **Convention de signe :** l'éditeur permet de choisir, pour chaque appareil, positif = charge (hypothèse par défaut) ou positif = décharge. Vérifier avec une situation réelle de charge/décharge avant utilisation en production. Les capteurs manquants sont affichés sous la forme « — ». La carte ne génère pas de mesures. Les valeurs facultatives non fournies par l'intégration restent vides, sauf la capacité déchargeable indiquée comme estimation et la consommation calculée ; des auxiliaires ou capteurs supplémentaires appropriés peuvent être ajoutés ultérieurement. Selon le capteur, les puissances de l'appareil peuvent inclure des flux de secours ou de dérivation (bypass) ; la puissance réseau nécessite une mesure au point de raccordement ; le calcul de la consommation exige des mesures AC complètes et adaptées. Le SOC global de plusieurs appareils est pondéré par leur capacité, uniquement si toutes les valeurs nécessaires sont associées.
+
+**Affichage de la décharge (Beta 8) :** une sortie AC confirmée à 0 W désactive l’animation de décharge de cet appareil. Toute puissance batterie encore signalée est conservée et accompagnée de « Ohne AC-Abgabe » (sans sortie AC). Il peut s’agir d’une consommation interne ou de mesures décalées dans le temps ; la cause ne peut être établie sans mesure supplémentaire. Le mode veille ne s’affiche que lorsque les puissances de charge et décharge indiquent 0 W. Le signe configuré est conservé par appareil ; positif = décharge était correct sur le SF3000 Hybrid Pro testé.
 
 ### Activer le niveau de charge de la batterie principale
 

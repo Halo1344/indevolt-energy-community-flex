@@ -58,7 +58,7 @@ for (const state of ['above_horizon', 'below_horizon']) {
   assert.ok(backgrounds.length >= 2, 'Solar hero and device channel background must both use the picture');
   for (const bg of backgrounds) assert.equal(bg, 'url(/local/solar%20dach.jpg) center/cover');
   assert.match(card.shadowRoot.innerHTML, /text-shadow:0 2px 5px #000/);
-  assert.match(card.shadowRoot.innerHTML, /1\.0 BETA 7/);
+  assert.match(card.shadowRoot.innerHTML, /1\.0 BETA 8/);
 }
 
 card.setConfig({ ...config, background_solar: 'https://example.com/extern.jpg', background_flow: 'javascript:alert(1)' });

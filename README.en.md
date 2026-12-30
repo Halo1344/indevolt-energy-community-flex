@@ -38,7 +38,7 @@ Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. T
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.7` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.8` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -69,7 +69,7 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 | `available_kwh` | Remaining dischargeable capacity, if a suitable measured sensor exists | kWh |
 | `discharge_limit` | Discharge limit (automatic for unambiguous default IDs or manually mapped) | % |
 | `battery_power` | Signed battery power | W |
-| `output_pack_power` / `pack_input_power` | Separate discharge/charge power, if available; takes precedence over signed sensor | W, positive |
+| `output_pack_power` / `pack_input_power` | Separate charge/discharge power, if available; takes precedence over signed sensor | W, positive |
 | `output_home_power` | Total AC output power | W, positive |
 | `ac_input_power` | Total AC input power | W, positive |
 | `pv_inputs[].power` | DC input power per MPPT | W |
@@ -86,6 +86,8 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 | `eco_netzbezug` / `eco_einspeisung` | Cumulative grid import/export meters | Wh/kWh/MWh |
 
 **Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty, except the labelled estimated dischargeable capacity and calculated household power; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; grid power requires measurement at the grid connection; calculated household power requires complete and appropriate AC measurements. Combined SOC is capacity-weighted only when all required values are assigned.
+
+**Discharge display (Beta 8):** A confirmed AC output of 0 W disables the discharge animation for that device. Any remaining reported battery power is preserved and labelled “Ohne AC-Abgabe” (no AC output). It may reflect internal consumption or delayed sensor readings; the cause cannot be established without additional measurements. Standby is displayed only when both charge and discharge power report 0 W. The per-device sign selection is retained; positive = discharging was correct on the tested SF3000 Hybrid Pro.
 
 ### Enable the main battery SOC
 
