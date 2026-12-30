@@ -1,3 +1,10 @@
+# 1.0.0-beta.9
+
+- Betriebszustand je Speicher: automatische, gerätebezogene Erkennung des Lade-/Entladezustands bei eindeutiger Standard-ID oder manuelle Zuordnung. Der Einrichtungsassistent schlägt den Status-Sensor ebenfalls vor.
+- Standby mit bestätigtem AC-Eingang, AC-Ausgang und PV von 0 W beendet die aktive Anzeige. Ohne erkannten Status bleibt „Ohne AC-Abgabe“ statt einer erzwungenen Standby-Angabe; bei 0 W AC-Ausgang zeigt die aktive AC-Entladung 0 W. Abweichende Akkumesswerte bleiben als separate Diagnose erhalten. Keine pauschale Leistungsschwelle, keine Sensorwertänderung.
+- Praxistest Beta 8: 80 W Entladung, nach Stopp 0 W AC-Ausgang, vorübergehend 31 W und später 17 W am Akku, schließlich 0 W. Regressionstests für diese Übergänge, Statuswechsel, echte Kleinleistungen und mehrere Geräte ergänzt; tatsächlicher Statuswert des SF3000 Hybrid Pro im Standby noch zu bestätigen.
+- Demo und vier Installationsanleitungen aktualisiert.
+
 # 1.0.0-beta.8
 
 - Akku- und AC-Leistung getrennt: Bei bestätigtem AC-Ausgang von 0 W stoppt die Entladeanimation pro Gerät. Gemeldete Akkuleistung bleibt im Energiefluss und Speicher sichtbar, mit „Ohne AC-Abgabe“. Keine künstliche Nullsetzung oder Annahme der Ursache; unbekannte AC-Werte sind nicht null.

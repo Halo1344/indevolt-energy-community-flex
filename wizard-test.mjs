@@ -29,6 +29,7 @@ function add(device,platform,suffix,unit,state='0',opts={}){
 }
 const a=(suffix,unit,state,opts)=>add('storageA','indevolt',suffix,unit,state,opts);
 const out=a('ac_ausgangsleistung','W'),input=a('ac_eingangsleistung','W'),soc=a('batterie_ladezustand','%','99'),bat=a('batterieleistung','W'),cap=a('nennkapazitat','kWh','5.6'),limit=a('entladegrenze','%','5',{domain:'number'});
+const batteryState=a('lade_entladezustand_der_batterie','','standby');
 const main=a('haupt_ladestand','%','99',{disabled:true}),temp=a('haupt_temperatur','°C','9'),pack2=a('akkupack_2_ladestand','%','98');
 a('akkupack_2_mos_temperatur','°C');const packtemp=a('akkupack_2_temperatur','°C');
 a('akkupack_3_ladestand','%','0',{disabled:true});
@@ -54,7 +55,7 @@ e._wizard.meter='meterA';e.wizardReview();
 assert.deepEqual(plain(e._config),before);assert.equal(e.events.length,0);
 const proposal=plain(e._wizard.review.config),d=proposal.devices[0],meter=proposal.meter_profiles.shelly.entities;
 assert.equal(proposal.devices.length,1);assert.equal(d.model,'SF3000 Hybrid Pro');
-assert.equal(d.entities.electric_level,soc);assert.equal(d.entities.output_home_power,out);assert.equal(d.entities.ac_input_power,input);assert.equal(d.entities.battery_power,bat);assert.equal(d.entities.total_kwh,cap);assert.equal(d.entities.discharge_limit,limit);
+assert.equal(d.entities.electric_level,soc);assert.equal(d.entities.output_home_power,out);assert.equal(d.entities.ac_input_power,input);assert.equal(d.entities.battery_power,bat);assert.equal(d.entities.battery_state,batteryState);assert.equal(d.entities.total_kwh,cap);assert.equal(d.entities.discharge_limit,limit);
 assert.equal(d.entities.hyper_tmp,undefined);assert.equal(d.entities.grid_voltage,undefined);
 assert.deepEqual(d.pv_inputs.map(p=>p.power),pv);assert.equal(d.packs.length,2);assert.equal(d.packs[0].entities.soc_level,undefined);assert.equal(d.packs[0].entities.max_temp,temp);assert.equal(d.packs[1].entities.soc_level,pack2);assert.equal(d.packs[1].entities.max_temp,packtemp);
 assert.equal(meter.netz_leistung,grid);assert.equal(meter.eco_netzbezug,imp);assert.equal(meter.eco_einspeisung,exp);assert.deepEqual(['a','b','c'].map(p=>meter['netz_phase_'+p+'_leistung']),phases);

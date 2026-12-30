@@ -38,7 +38,7 @@ Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2
 1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
 3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
-4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.8` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.9` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
 5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
 Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
@@ -69,6 +69,7 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 | `available_kwh` | Entladbare Restkapazität, falls passender Messsensor vorhanden | kWh |
 | `discharge_limit` | Entladegrenze (automatisch bei eindeutiger Standard-ID oder manuell zuordnen) | % |
 | `battery_power` | Vorzeichenbehaftete Battery Power | W |
+| `battery_state` | Lade-/Entladezustand der Batterie (automatische Erkennung oder manuelle Zuordnung) | Textstatus |
 | `output_pack_power` / `pack_input_power` | Separate Lade-/Entladeleistung, falls vorhanden; hat Vorrang vor vorzeichenbehaftetem Sensor | W, positiv |
 | `output_home_power` | Total AC output power | W, positiv |
 | `ac_input_power` | Total AC input power | W, positiv |
@@ -87,7 +88,7 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 
 **Vorzeichen:** der Karteneditor lässt pro Gerät `Positiv = Laden` (Standardannahme) bzw. `Positiv = Entladen` wählen. Vor produktiver Nutzung gegen reale Lade-/Entladesituation abgleichen. Fehlende Sensoren bleiben als „—“ sichtbar. Die Karte erzeugt keine Messwerte. Optionale Werte, die die Integration nicht liefert, bleiben leer, außer der gekennzeichneten Schätzung der entladbaren Restkapazität und der berechneten Hausleistung; passende Helfer oder zusätzliche Sensoren können später ergänzt werden. Geräteleistungen können je nach Sensor Notstrom-/Bypass-Flüsse einschließen; Netzleistung benötigt eine Messung am Netzanschluss; der berechnete Hausverbrauch setzt vollständige, passende AC-Messwerte voraus. Gesamt-SOC über mehrere Geräte wird kapazitätsgewichtet berechnet, nur bei vollständiger Zuordnung.
 
-**Entladeanzeige (Beta 8):** Bei einem bestätigten AC-Ausgang von 0 W bleibt der Entladepfeil für dieses Gerät inaktiv. Eine weiterhin gemeldete Akkuleistung wird unverändert mit „Ohne AC-Abgabe“ angezeigt. Sie kann z. B. durch eigenen Gerätebedarf oder zeitversetzte Sensorwerte entstehen; ohne zusätzliche Messung ist die Ursache nicht eindeutig. Erst wenn Lade- und Entladeleistung 0 W melden, erscheint „Standby“. Die Vorzeichenauswahl bleibt pro Gerät erhalten; am getesteten SF3000 Hybrid Pro war „Positiv = Entladen“ richtig.
+**Entladeanzeige (Beta 9):** Der Lade-/Entladezustand wird pro Gerät aus der passenden Sensor-Entität gelesen (eindeutige Indevolt-Standard-ID oder manuell unter Geräte-Entitäten → Lade-/Entladezustand; nicht Energie-Modus). Meldet sie Standby und melden AC-Eingang, AC-Ausgang und PV-Leistung jeweils 0 W, zeigt die aktive Lade-/Entladeanzeige 0 W und Standby. Ohne eindeutigen Status bedeutet 0 W AC-Ausgang nur „Ohne AC-Abgabe“, nicht zwingend Standby; die Entladeanzeige mit AC-Abgabe bleibt bei 0 W. Widersprechende AC-/PV-Werte verhindern eine Standby-Übersteuerung. Abweichende Akkumesswerte bleiben separat als Diagnose erhalten, auch bei 31 oder 17 W. Keine pauschale Watt-Schwelle, keine Änderung der HA-Messwerte oder Vorzeichenwahl. Unbekannte Statuswerte werden nicht als Standby interpretiert.
 
 ### Hauptakku-Ladestand aktivieren
 

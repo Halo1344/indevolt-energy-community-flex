@@ -33,6 +33,7 @@ devices:
       output_home_power: ""
       ac_input_power: ""
       battery_power: ""
+      battery_state: "" # optional: Lade-/Entladezustand, automatisch bei eindeutiger ID
       output_pack_power: ""
       pack_input_power: ""
       electric_level: ""

@@ -22,7 +22,7 @@ const path=require('node:path');
   await p.getByText('Zuordnungen übernommen.',{exact:false}).waitFor();
   assert.equal(await p.locator('indevolt-energy-community-flex-editor').evaluate(e=>e._config.devices.length),1);
   await p.locator('#indevolt-demo-editor').click();
-  await p.getByText('SMART HOME · 1.0 BETA 8').waitFor();
+  await p.getByText('SMART HOME · 1.0 BETA 9').waitFor();
   assert.deepEqual(errors,[]);
   console.log('OK: Chromium-Klicktest der Demo bei 390 px: Auswahl, Vorschau, Übernahme, Dashboard, keine JS-Fehler.');
  }finally{await browser.close()}
