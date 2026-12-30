@@ -38,7 +38,7 @@ Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2
 1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
 3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
-4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.6` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.7` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
 5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
 Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
@@ -46,6 +46,17 @@ Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketpl
 **Beta: nicht im Standardkatalog. Die Marketplace-Installation und das Update auf Beta 2 wurden in einer echten HA-Installation erprobt.** Fiktive Demo-Messwerte werden nicht auf HA übertragen. Die technische Metadatendatei `hacs.json` behält ihren Namen.
 
 Offizielle Anleitung: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Einrichtungsassistent für Einsteiger (Beta 7)
+
+1. Die Karte im Dashboard hinzufügen und oben im Karteneditor **Einrichtungsassistent starten** wählen.
+2. Erkannte Indevolt-Speicher auswählen. Gerätemodell und Vorzeichen der Akkuleistung überprüfen.
+3. Optional einen bereits integrierten Smart Meter wählen: Shelly, Indevolt Smartmeter, Ecotracker oder Solarman IR Zählerleser. Vorzeichen der Netzleistung prüfen.
+4. **Sensoren vorschlagen** antippen. Der Assistent sucht passende Entitäten je HA-Gerät, einschließlich vorhandener MPPT-Eingänge und Akkupacks. Eindeutige Namen und passende Einheiten sind Voraussetzung; fremde Geräte werden nicht vermischt.
+5. Hinweise lesen, Geräte aufklappen und die Zuordnungen kontrollieren. Fehlende oder mehrdeutige Sensoren bleiben leer. Falls der Haupt-Ladestand deaktiviert ist, diesen in der Indevolt-Integration aktivieren (siehe unten) und erneut suchen.
+6. **Zuordnung übernehmen** wählen. Optional Fotos und weitere Sensoren im Expertenmodus ergänzen. Anschließend die Karte mit **Speichern** sichern.
+
+Bestehende Zuordnungen, Fotos und Optionen bleiben erhalten; bei passenden vorhandenen Geräten werden nur leere Felder ergänzt. Ist ein Gerät nicht eindeutig einer vorhandenen Konfiguration zuzuordnen, wird es als neues Gerät vorgeschlagen. Vor dem Speichern auf Duplikate prüfen. Bei einem Konflikt mit einer bestehenden Zählerzuordnung bleibt der Expertenmodus verfügbar. Der Assistent installiert keine Integration und aktiviert keine Entitäten. Für die vollständige Geräte-/Entitätsliste ggf. als Administrator anmelden. Unbekannte Namen, andere Sprachen oder nicht integrierte Geräte können weiterhin manuell zugeordnet werden. Die Vorschau enthält eine simulierte Geräteliste. Beta 7 ist lokal mit simulierten Registern getestet; der Praxistest steht aus.
 
 ## Sensorzuordnung
 

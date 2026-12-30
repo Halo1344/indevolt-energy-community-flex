@@ -38,7 +38,7 @@ Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. T
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.6` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.7` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -46,6 +46,17 @@ For future pre-releases, open the repository's Marketplace device under Settings
 **Beta: not in the default catalog. Marketplace installation and the update to Beta 2 were tested in a real HA installation.** Fictional demo readings are not transferred to HA. The technical metadata file retains its name, `hacs.json`.
 
 Official guide: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Beginner setup wizard (Beta 7)
+
+1. Add the card to the dashboard and select **Einrichtungsassistent starten** (start setup wizard) at the top of the editor.
+2. Select detected Indevolt storage devices. Check the models and battery power sign.
+3. Optionally select an already integrated smart meter: Shelly, Indevolt Smartmeter, Ecotracker or Solarman IR meter reader. Check the grid power sign.
+4. Select **Sensoren vorschlagen** (suggest sensors). The wizard proposes entities belonging to each HA device, including available MPPT inputs and battery packs, when names and units match unambiguously.
+5. Read the notices, expand each device and check the mappings. Missing or ambiguous sensors remain empty. If main battery SOC is disabled, enable it in the Indevolt integration (see below) and search again.
+6. Select **Zuordnung übernehmen** (apply mapping). Optionally add photos and further sensors in expert mode, then select **Speichern** (save).
+
+Existing mappings, photos and options are preserved; only empty fields are filled for matching existing devices. If a device cannot be matched to an existing configuration, it is proposed as a new device; check for duplicates before saving. Conflicting meter mappings require expert mode. The wizard neither installs integrations nor enables entities. Administrator access may be required for the full device/entity registry. Unknown names, other languages or devices can still be mapped manually. The demo has a simulated registry. Beta 7 has been locally tested with simulated registries; live HA testing is pending.
 
 ## Sensor mapping
 

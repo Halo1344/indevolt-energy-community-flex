@@ -38,7 +38,7 @@ Le Marketplace est intégré à Home Assistant et remplace HACS depuis la versio
 1. En tant qu'administrateur, ouvrir **Paramètres > Marketplace** dans Home Assistant.
 2. En haut à droite, choisir **Ajouter depuis un lien** (Add from link). Si une connexion GitHub est demandée, valider le code affiché sur GitHub et revenir dans HA.
 3. Saisir `https://github.com/Halo1344/indevolt-energy-community-flex` et ajouter le dépôt. Si le type de contenu est demandé, sélectionner **Dashboard** (tableau de bord).
-4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.6` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
+4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.7` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
 5. Recharger l'interface HA. La ressource est normalement enregistrée automatiquement ; en cas de gestion des ressources en YAML, ajouter celle indiquée dans la boîte de dialogue d'installation. Ajouter la carte au tableau de bord et la configurer comme décrit ci-dessus.
 
 Pour recevoir les futures préversions, ouvrir l'appareil Marketplace du dépôt sous Paramètres > Appareils et services > Marketplace, activer l'entité **Pre-release** (désactivée par défaut), puis activer son interrupteur.
@@ -46,6 +46,17 @@ Pour recevoir les futures préversions, ouvrir l'appareil Marketplace du dépôt
 **Bêta : absente du catalogue par défaut. L'installation via le Marketplace et la mise à jour vers la bêta 2 ont été testées dans une installation HA réelle.** Les mesures fictives de la démonstration ne sont pas transférées dans HA. Le fichier technique de métadonnées conserve le nom `hacs.json`.
 
 Instructions officielles : [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Assistant de configuration pour débutants (bêta 7)
+
+1. Ajouter la carte au tableau de bord et choisir **Einrichtungsassistent starten** (démarrer l’assistant) en haut de l’éditeur.
+2. Choisir les batteries Indevolt détectées et vérifier le modèle et le signe de la puissance batterie.
+3. Sélectionner éventuellement un compteur déjà intégré : Shelly, Indevolt Smartmeter, Ecotracker ou lecteur IR Solarman. Vérifier le signe de la puissance réseau.
+4. Choisir **Sensoren vorschlagen** (proposer les capteurs). L’assistant propose les entités de chaque appareil HA, y compris les entrées MPPT et les batteries disponibles, lorsque les noms et unités correspondent sans ambiguïté.
+5. Lire les avertissements et ouvrir chaque appareil pour vérifier les associations. Les capteurs manquants ou ambigus restent vides. Si le capteur de charge de la batterie principale est désactivé, l’activer dans l’intégration Indevolt (voir ci-dessous), puis relancer la recherche.
+6. Choisir **Zuordnung übernehmen** (appliquer les associations). Ajouter éventuellement des photos ou des capteurs en mode expert, puis choisir **Speichern** (enregistrer).
+
+Les associations, photos et options existantes sont conservées ; seuls les champs vides des appareils reconnus sont complétés. Si un appareil ne correspond pas à une configuration existante, il est proposé comme nouvel appareil : vérifier les doublons avant d’enregistrer. Les conflits de compteur nécessitent le mode expert. L’assistant n’installe aucune intégration et n’active aucune entité. Les droits administrateur peuvent être nécessaires pour obtenir les registres complets. Les noms inconnus, d’autres langues ou appareils restent configurables manuellement. La démonstration utilise un registre simulé. La bêta 7 a été testée localement avec des registres simulés ; les essais réels restent à effectuer.
 
 ## Association des capteurs
 

@@ -20,3 +20,4 @@ for (const file of ['kartenkonfiguration.yaml', 'beispiel-ein-geraet.yaml']) {
   assert.match(readFileSync(file, 'utf8'), /^type:\s*custom:indevolt-energy-community-flex\s*$/m);
 }
 console.log('OK: HACS-Metadaten, JavaScript-Syntax, Demo-Skripte, Karten-Code-Gleichheit und YAML-Kartenkennung');
+await import('./wizard-test.mjs');

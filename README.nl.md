@@ -38,7 +38,7 @@ Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.6` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.7` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
@@ -46,6 +46,17 @@ Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repo
 **Bèta: niet opgenomen in de standaardcatalogus. Marketplace-installatie en de update naar bèta 2 zijn in een echte HA-installatie getest.** Fictieve demowaarden worden niet naar HA overgezet. Het technische metadatabestand behoudt de naam `hacs.json`.
 
 Officiële handleiding: [Home Assistant – Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+## Installatieassistent voor beginners (bèta 7)
+
+1. Voeg de kaart toe aan het dashboard en kies bovenaan de editor **Einrichtungsassistent starten** (assistent starten).
+2. Selecteer de gevonden Indevolt-opslagapparaten. Controleer het model en het teken van het batterijvermogen.
+3. Kies optioneel een reeds geïntegreerde slimme meter: Shelly, Indevolt Smartmeter, Ecotracker of Solarman IR-meterlezer. Controleer het teken van het netvermogen.
+4. Kies **Sensoren vorschlagen** (sensoren voorstellen). De assistent stelt entiteiten per HA-apparaat voor, inclusief beschikbare MPPT-ingangen en accupacks, wanneer namen en eenheden eenduidig overeenkomen.
+5. Lees de meldingen en open elk apparaat om de koppelingen te controleren. Ontbrekende of dubbelzinnige sensoren blijven leeg. Is de hoofdbatterij-laadstand uitgeschakeld, activeer deze in de Indevolt-integratie (zie hieronder) en zoek opnieuw.
+6. Kies **Zuordnung übernehmen** (koppelingen toepassen). Voeg eventueel foto's en andere sensoren toe in de expertmodus en kies vervolgens **Speichern** (opslaan).
+
+Bestaande koppelingen, foto's en opties blijven behouden; alleen lege velden van herkende bestaande apparaten worden ingevuld. Kan een apparaat niet aan een bestaande configuratie worden gekoppeld, dan wordt het als nieuw apparaat voorgesteld. Controleer op duplicaten vóór het opslaan. Bij conflicterende meterkoppelingen is de expertmodus nodig. De assistent installeert geen integraties en activeert geen entiteiten. Voor het volledige apparaat- en entiteitenregister zijn mogelijk beheerdersrechten nodig. Onbekende namen, andere talen en apparaten kunnen handmatig worden gekoppeld. De demo gebruikt een gesimuleerd register. Bèta 7 is lokaal met gesimuleerde registers getest; de praktijktest volgt.
 
 ## Sensorkoppeling
 

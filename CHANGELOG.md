@@ -1,3 +1,9 @@
+# 1.0.0-beta.7
+
+- Optionaler Einrichtungsassistent im Karteneditor: erkannte Indevolt-Geräte und Smart Meter auswählen, eindeutige Entitäten gerätebezogen vorschlagen, MPPT/akzeptierte Akkupack-Sensoren erkennen und Vorschläge vor Übernahme kontrollieren.
+- Hinweise zu fehlenden Sensoren (insbesondere Haupt-Ladestand), Vorzeichen und Zählermesspunkten; keine automatische Aktivierung, keine Gerätebefehle. Bestehende Konfigurationen bleiben erhalten, Expertenmodus weiterhin verfügbar.
+- Simulierte Geräteregister in der Demo, Regressionstests und Installationsanleitungen in Deutsch, Englisch, Französisch und Niederländisch. Praxistest in Home Assistant steht aus.
+
 # 1.0.0-beta.6
 
 - Solaransicht: Eigene Hintergrundfotos tagsüber und nachts ohne zusätzliche Abdunklung anzeigen. Lesbarkeit durch Textschatten und halbtransparente PV-Kacheln erhalten.
