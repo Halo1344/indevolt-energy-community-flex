@@ -2,7 +2,26 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. **Bèta 2 is getest met een echte SF3000 Hybrid Pro in Home Assistant op een iPhone (installatie, scrollen, hoofdaccu en extra accu). Bèta 3 (restcapaciteit) en bèta 4 (Shelly Pro 3EM bij netafname) zijn ook in een echte installatie getest. Bèta 5 is lokaal getest met gesimuleerde waarden; de nieuwe huisverbruiksberekening moet nog in Home Assistant worden getest.** Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
+Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
+
+**Huidige ontwikkelversie: [1.0.0 Bèta 10](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.10).**
+
+## Wat is nieuw? Bèta 1 tot en met bèta 10
+
+- **Bèta 1:** Zelfstandige kaart met zeven apparaatprofielen, energiestroom, opslag, statistieken en eigen foto's.
+- **Bèta 2:** Stabiele scrollpositie bij live-updates. Installatie, scrollen, hoofdaccu en extra accu getest met een SF3000 Hybrid Pro op iPhone.
+- **Bèta 3:** Automatische schatting van de ontlaadbare restcapaciteit op basis van de ontlaadgrens; weergave getest in de praktijk. Instructies voor het activeren van de sensor voor het laadniveau van de hoofdaccu toegevoegd.
+- **Bèta 4:** Meterkeuze voor Shelly, Indevolt Smartmeter, Ecotracker en Solarman IR. Shelly Pro 3EM in de praktijk getest op netafname, drie fasen en dagstatistieken.
+- **Bèta 5:** Automatische berekening van huisverbruik uit de AC-vermogensbalans, met voorrang voor een bestaande geldige meetsensor. Bij latere praktijktests tijdens netafname en actieve AC-uitgang weergegeven en aan de hand van de getoonde waarden gecontroleerd.
+- **Bèta 6:** Eigen zonne-energieachtergronden zonder extra verduistering; weergave op iPhone gecontroleerd.
+- **Bèta 7:** Optionele configuratieassistent voor beginners met sensorsuggesties per apparaat; lokaal getest met een gesimuleerd apparaatregister.
+- **Bèta 8:** Accuvermogen en AC-vermogen gescheiden; ontlaadanimatie stopt bij bevestigde 0 W AC-uitgang. Tijdens de praktijktest werden nog tijdelijke restwaarden van de accu waargenomen.
+- **Bèta 9:** Houdt rekening met de bedrijfstoestand per opslagapparaat; actieve ontlaadweergave toont 0 W bij 0 W AC-uitgang, afwijkende accumeetwaarden blijven zichtbaar als diagnose. Gedrag na stoppen met ontladen getest op de SF3000 Hybrid Pro.
+- **Bèta 10:** Compacte live-energiestroom zonder permanente uitlegtekst. Technische informatie blijft in de handleiding; weergave en stand-by gecontroleerd op iPhone.
+
+De praktijktests betreffen één installatie met SF3000 Hybrid Pro, hoofdaccu en extra accu en Shelly Pro 3EM. Andere apparaatprofielen, metertypen, teruglevering via de slimme meter en de configuratieassistent moeten nog in de praktijk worden getest. Berekende waarden zijn niet onafhankelijk gemeten.
+
+Alle wijzigingen staan in het [CHANGELOG](CHANGELOG.md) en bij de [Releases](https://github.com/Halo1344/indevolt-energy-community-flex/releases).
 
 ## Ondersteunde configuratieprofielen
 
@@ -126,9 +145,9 @@ Een geldige afzonderlijke huisverbruikssensor heeft voorrang. Anders wordt het t
 
 ## Tests
 
-`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
+`node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs && node wizard-test.mjs && node flow-test.mjs`
 
-Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Extra tests: herkenning van de ontlaadgrens, voorrang van metingen, schatting, ontbrekende waarden en totalen van meerdere apparaten. Praktijktests: bèta 2, restcapaciteit in bèta 3 en Shelly Pro 3EM (netafname) in bèta 4. Bèta 5: lokale simulatie van huisverbruik.
+Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven apparaatprofielen, AC/ECO zonder MPPT, gemengde apparaten, tekenconventies, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken, modelwijziging in de editor, restcapaciteit en voorrang voor metingen, meterprofielen en huisvermogensbalans, configuratieassistent, laad-/ontlaadovergangen en compacte weergave. Lokale Node-tests tot en met bèta 10. Bevestigde praktijktests en nog openstaande controles zijn hierboven beschreven; dit is geen validatie van alle apparaten of bedrijfstoestanden.
 
 ## Licentie
 
