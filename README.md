@@ -4,9 +4,9 @@
 
 Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
 
-**Aktueller Entwicklungsstand: [1.0.0 Beta 10](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.10).**
+**Aktueller Entwicklungsstand: [1.0.0 Beta 11](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.11).**
 
-## Was ist neu? Beta 1 bis Beta 10
+## Was ist neu? Beta 1 bis Beta 11
 
 - **Beta 1:** Eigenständige Karte mit sieben Geräteprofilen, Energiefluss, Speicher, Statistik und eigenen Fotos.
 - **Beta 2:** Scrollposition bei Live-Updates stabilisiert. Installation, Scrollen sowie Haupt- und Zusatzakku am SF3000 Hybrid Pro auf dem iPhone erprobt.
@@ -18,8 +18,9 @@ Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus 
 - **Beta 8:** Akku- und AC-Leistung getrennt; Entladeanimation stoppt bei bestätigten 0 W AC-Ausgang. Im Gerätetest wurden weiterhin vorübergehende Akkurestwerte beobachtet.
 - **Beta 9:** Betriebszustand je Speicher berücksichtigt; aktive Entladeanzeige bei 0 W AC-Ausgang auf 0 W, abweichende Akkumesswerte bleiben als Diagnose sichtbar. Verhalten nach Entladestopp am SF3000 Hybrid Pro erprobt.
 - **Beta 10:** Kompakter Live-Energiefluss ohne dauerhaften Erklärungstext. Technische Hinweise bleiben in der Anleitung; Darstellung und Standby-Anzeige auf dem iPhone geprüft.
+- **Beta 11:** Optionale unabhängige Phasenquelle (z. B. Ecotracker für Netzleistung und Bezugs-/Einspeisezähler, Shelly Pro 3EM für L1–L3). Getrennte Vorzeichen, Quellenbezeichnung und Einrichtungsassistent; lokal mit simulierten Messwerten getestet.
 
-Die Praxistests betreffen eine konkrete Installation mit SF3000 Hybrid Pro, Haupt- und Zusatzakku sowie Shelly Pro 3EM. Weitere Geräteprofile, Zählertypen, Einspeisung am Smart Meter und der Einrichtungsassistent benötigen noch Praxistests. Die berechneten Werte wurden nicht unabhängig vermessen.
+Die Praxistests betreffen eine konkrete Installation mit SF3000 Hybrid Pro, Haupt- und Zusatzakku sowie Shelly Pro 3EM. Weitere Geräteprofile, Zählertypen, Einspeisung am Smart Meter und der Einrichtungsassistent benötigen noch Praxistests. Die berechneten Werte wurden nicht unabhängig vermessen. Die kombinierte Zählerauswahl aus Beta 11 ist noch nicht in einer realen HA-Installation geprüft.
 
 Alle Änderungen im [CHANGELOG](CHANGELOG.md) und unter [Releases](https://github.com/Halo1344/indevolt-energy-community-flex/releases).
 
@@ -70,7 +71,7 @@ Offizielle Anleitung: [Home Assistant – Marketplace](https://www.home-assistan
 
 1. Die Karte im Dashboard hinzufügen und oben im Karteneditor **Einrichtungsassistent starten** wählen.
 2. Erkannte Indevolt-Speicher auswählen. Gerätemodell und Vorzeichen der Akkuleistung überprüfen.
-3. Optional einen bereits integrierten Smart Meter wählen: Shelly, Indevolt Smartmeter, Ecotracker oder Solarman IR Zählerleser. Vorzeichen der Netzleistung prüfen.
+3. Optional einen bereits integrierten Smart Meter wählen: Shelly, Indevolt Smartmeter, Ecotracker oder Solarman IR Zählerleser. Vorzeichen der Netzleistung prüfen. Seit Beta 11 kann unter **Phasenquelle (optional)** zusätzlich ein zweites HA-Gerät für L1–L3 mit eigenem Vorzeichen gewählt werden.
 4. **Sensoren vorschlagen** antippen. Der Assistent sucht passende Entitäten je HA-Gerät, einschließlich vorhandener MPPT-Eingänge und Akkupacks. Eindeutige Namen und passende Einheiten sind Voraussetzung; fremde Geräte werden nicht vermischt.
 5. Hinweise lesen, Geräte aufklappen und die Zuordnungen kontrollieren. Fehlende oder mehrdeutige Sensoren bleiben leer. Falls der Haupt-Ladestand deaktiviert ist, diesen in der Indevolt-Integration aktivieren (siehe unten) und erneut suchen.
 6. **Zuordnung übernehmen** wählen. Optional Fotos und weitere Sensoren im Expertenmodus ergänzen. Anschließend die Karte mit **Speichern** sichern.
@@ -126,11 +127,21 @@ Ein gültiger Messsensor `available_kwh` hat Vorrang. Andernfalls schätzt die K
 ### Smart Meter / Zählerauswahl (ab Beta 4)
 
 1. Den gewünschten Zähler zuerst in Home Assistant integrieren. Die Karte kommuniziert nicht direkt mit den Geräten.
-2. Im Karteneditor **Smart Meter / Zählerauswahl** öffnen und unter **Zählertyp** zwischen **Shelly**, **Indevolt Smartmeter**, **Ecotracker** und **Solarman IR Zählerleser** wählen. Nur ein Zählerprofil ist gleichzeitig aktiv. Die bisherigen Zuordnungen bleiben unter „Bisherige Zuordnung (manuell)“ erhalten. Über die Schaltfläche können sie bei Bedarf in leere Felder eines neuen Profils übernommen werden.
+2. Im Karteneditor **Smart Meter / Zählerauswahl** öffnen und unter **Zählertyp** zwischen **Shelly**, **Indevolt Smartmeter**, **Ecotracker** und **Solarman IR Zählerleser** wählen. Ein Hauptzähler liefert die Netzleistung und beide Energiezähler. Seit Beta 11 kann zusätzlich ein zweites Profil nur für die Phasenanzeige gewählt werden. Die bisherigen Zuordnungen bleiben unter „Bisherige Zuordnung (manuell)“ erhalten. Über die Schaltfläche können sie bei Bedarf in leere Felder eines neuen Profils übernommen werden.
 3. Die vorzeichenbehaftete Gesamt-Netzleistung am Netzanschluss (W/kW) zuordnen und das Vorzeichen anhand realer Netzbezug-/Einspeisewerte prüfen. Wenn kein Gesamtsensor zugeordnet ist, kann die vollständige Summe dreier unterschiedlicher Phasen verwendet werden. Phasen sind optional; für einen IR-Zähler ohne Phasensensoren bleiben sie leer. Kein Rückgriff auf Daten eines anderen Profils.
 4. Für die Statistik separate kumulative Gesamtzähler für Bezug und Einspeisung in Wh/kWh/MWh zuordnen. Bietet die Integration nur Einzelphasen-Energiezähler, ggf. geeignete HA-Helfer für Gesamtzähler verwenden; prüfen, ob diese die Abrechnungsmessung korrekt repräsentieren. Ein separater Hausverbrauchssensor unter **Manager und Hausverbrauch** ist optional.
 
 Die Profile speichern ihre Entitäten unabhängig und verwenden die ausgewählte Netzleistung im Live-Energiefluss und Energiemonitor. Bei fehlenden/falschen Einheiten oder nicht verfügbaren Messwerten keine erfundenen Daten. Geräte und Entitätsnamen sind installationsabhängig. Shelly Pro 3EM wurde in Beta 4 im realen Home Assistant mit Netzbezug, drei Phasen und Tagesstatistik geprüft. Die Einspeiserichtung und die drei anderen Zählerprofile müssen noch in realen Installationen geprüft werden.
+
+### Zwei Zähler kombinieren (ab Beta 11)
+
+Beispiel: **Ecotracker + Shelly Pro 3EM** am selben Netzanschluss (keine doppelte Energieerfassung).
+
+1. Im Karteneditor unter **Smart Meter / Zählerauswahl → Zählertyp (Hauptzähler)** Ecotracker wählen. Gesamt-Netzleistung sowie die kumulativen Zähler **1.8.0 (Bezug)** und **2.8.0 (Einspeisung)** zuordnen. Das Hauptzähler-Profil bestimmt Live-Energiefluss, Hausverbrauchsbilanz, Statistik und Stromkosten.
+2. Unter **Phasenquelle (optional)** Shelly wählen. Phase L1, L2, L3 (W/kW) zuordnen. Sind die Phasen bereits im gespeicherten Shelly-Zählerprofil hinterlegt, **Phasen des gespeicherten Zählerprofils in leere Felder übernehmen** wählen. Optional als Anzeigename „Shelly Pro 3EM“ eintragen. Das Vorzeichen dieses zweiten Messgeräts separat prüfen.
+3. Alternativ im Einrichtungsassistenten Ecotracker unter Netzleistung und Energiezähler und Shelly unter Phasenquelle auswählen. Vorschläge vor Übernahme prüfen, anschließend speichern.
+
+Die Phasenquelle liefert nur die drei Phasenwerte und wird im Energiemonitor benannt. Ihre Energiezähler werden nicht verwendet. Ausfall oder fehlende Gesamtleistung des Hauptzählers werden nicht mit den Phasen des zweiten Geräts überdeckt. Kleine Abweichungen zwischen Netzleistung und der Summe der Phasen können durch Messung oder unterschiedliche Aktualisierungszeitpunkte entstehen. Tages-/Monats-/Jahres-/Mehrjahreswerte benötigen HA-Langzeitstatistik der Hauptzähler-Entitäten; aktuelle Intervalle können fehlen. Bei nur einem Zähler **Hauptzähler verwenden (Standard)** auswählen oder Phasenanzeige deaktivieren. Bestehende Konfigurationen behalten ohne Änderung ihr bisheriges Verhalten. Demo-Beispiel „SF3000 Hybrid Pro · Ecotracker + Shelly“. Kombination bisher lokal simuliert, Praxistest steht aus.
 
 ### Hausverbrauch im Live-Energiefluss (ab Beta 5)
 
@@ -147,7 +158,7 @@ Ein gültiger separater Hausverbrauchssensor hat Vorrang. Ohne diesen berechnet 
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs && node wizard-test.mjs && node flow-test.mjs`
 
-Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Geräteprofile, AC/ECO ohne MPPT, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor, Restkapazität und Messwertvorrang, Zählerprofile und Hausverbrauchsbilanz, Einrichtungsassistent sowie Lade-/Entladeübergänge und kompakte Darstellung. Lokale Node-Tests bis Beta 10. Die bestätigten Praxistests und noch offenen Prüfungen sind oben aufgeführt; daraus folgt keine Freigabe sämtlicher Geräte und Betriebszustände.
+Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Geräteprofile, AC/ECO ohne MPPT, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor, Restkapazität und Messwertvorrang, Zählerprofile und Hausverbrauchsbilanz, Einrichtungsassistent sowie Lade-/Entladeübergänge und kompakte Darstellung. Lokale Node-Tests bis Beta 11 einschließlich unabhängiger Zähler-/Phasenprofile, OBIS-Zuordnung, Statistik/Kosten, separater Vorzeichen, Ausfällen und Schutz vorhandener Zuordnungen. Browser-/HA-Praxistests der Kombination stehen aus. Die bestätigten Praxistests und noch offenen Prüfungen sind oben aufgeführt; daraus folgt keine Freigabe sämtlicher Geräte und Betriebszustände.
 
 ## Lizenz
 

@@ -17,6 +17,18 @@ meter_profiles:
       netz_phase_a_leistung: ""
       netz_phase_b_leistung: ""
       netz_phase_c_leistung: ""
+# Optional ab Beta 11: separate Phasenquelle; same = Hauptzähler (Standard).
+# Beispiel: meter_type: ecotracker, phase_meter_type: shelly
+# Netz-/Energieentitäten dem Ecotracker-Profil zuordnen. Nur L1–L3 dem zweiten Zähler.
+phase_meter_type: same
+phase_meter_profiles:
+  shelly:
+    name: Shelly Pro 3EM
+    sign: import_positive
+    entities:
+      netz_phase_a_leistung: ""
+      netz_phase_b_leistung: ""
+      netz_phase_c_leistung: ""
 entities:
   sonne: sun.sun
   netz_leistung: ""

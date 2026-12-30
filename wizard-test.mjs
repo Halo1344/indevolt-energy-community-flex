@@ -70,3 +70,35 @@ assert.equal(e._config.devices.length,2);assert.equal(e._config.devices[0].model
 e._config.meter_profiles.shelly.entities.netz_leistung='sensor.different_meter';await e.startWizard();e._wizard.meter='meterA';e.wizardReview();assert.ok(e._wizard.review.errors.length);const eventCount=e.events.length;e.wizardApply();assert.equal(e.events.length,eventCount);
 const failure=new Editor();failure.setConfig({});failure.hass={states,callWS:async()=>{throw new Error('denied')}};await failure.startWizard();assert.match(failure.shadowRoot.innerHTML,/Keine passenden Geräte gefunden/);assert.match(failure.shadowRoot.innerHTML,/Expertenmodus/);assert.equal(failure.events.length,0);
 console.log('OK: Einrichtungsassistent – Geräteerkennung, Zuordnung, Einheiten, deaktivierter Hauptakku, PV/AC, Shelly ohne Steckdosen, Schutz bestehender Konfigurationen, Freigabe und Registry-Fallback.');
+
+// Beta 11: separate phase device, OBIS counters, sign handling, preserved configuration.
+const ecoGrid=add('meterC','everhome','16_7_0','W','154');
+const ecoImport=add('meterC','everhome','1_8_0','kWh','1200');
+const ecoExport=add('meterC','everhome','2_8_0','kWh','30');
+// Keep only one unambiguous power source on the test meter (the original alias is also accepted).
+const duplicate=entries.find(x=>x.entity_id==='sensor.meterc_grid_power');duplicate.disabled_by='integration';delete states[duplicate.entity_id];
+const combined=new Editor();combined.setConfig({});combined.hass=hass;
+const combinedBefore=plain(combined._config);
+await combined.startWizard();
+assert.match(combined.shadowRoot.innerHTML,/Phasenquelle \(optional\)/);
+combined._wizard.meter='meterC';combined._wizard.phaseMeter='meterA';combined._wizard.phaseMeterSign='export_positive';
+combined.wizardReview();
+assert.deepEqual(plain(combined._config),combinedBefore);assert.equal(combined.events.length,0);
+const both=combined._wizard.review.config;
+assert.equal(both.meter_type,'ecotracker');assert.equal(both.phase_meter_type,'shelly');
+assert.equal(both.meter_profiles.ecotracker.entities.netz_leistung,ecoGrid);
+assert.equal(both.meter_profiles.ecotracker.entities.eco_netzbezug,ecoImport);
+assert.equal(both.meter_profiles.ecotracker.entities.eco_einspeisung,ecoExport);
+assert.deepEqual(['a','b','c'].map(p=>both.phase_meter_profiles.shelly.entities['netz_phase_'+p+'_leistung']),phases);
+assert.equal(both.phase_meter_profiles.shelly.sign,'export_positive');
+assert.equal(both.phase_meter_profiles.shelly.name,'Hauszähler');
+assert.equal(both.phase_meter_profiles.shelly.entities.eco_netzbezug,undefined);
+assert.equal(combined._wizard.review.errors.length,0);
+assert.match(combined.shadowRoot.innerHTML,/nur Phasenleistung/);
+combined.wizardApply();assert.equal(combined.events.length,1);
+await combined.startWizard();combined._wizard.phaseMeter='same';combined.wizardReview();combined.wizardApply();
+assert.equal(combined._config.phase_meter_type,'same');assert.equal(combined._config.phase_meter_profiles.shelly.entities.netz_phase_a_leistung,phases[0]);
+combined._config.phase_meter_profiles.shelly.entities.netz_phase_a_leistung='sensor.another_device_l1';
+await combined.startWizard();combined._wizard.phaseMeter='meterA';combined.wizardReview();assert.ok(combined._wizard.review.errors.length);
+const prior=combined.events.length;combined.wizardApply();assert.equal(combined.events.length,prior);
+console.log('OK: Assistent für zwei Quellen – OBIS 1.8.0/2.8.0, getrennte Vorzeichen, Prüfung/Übernahme, Schutz vorhandener Phasenzuordnungen und Rückkehr zum Hauptzähler.');

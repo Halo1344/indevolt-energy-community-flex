@@ -1,3 +1,10 @@
+# 1.0.0-beta.11
+
+- Optional separate Phasenquelle für L1, L2 und L3: z. B. Ecotracker als Hauptzähler für Netzleistung sowie kumulative Bezug-/Einspeisezähler (OBIS 1.8.0/2.8.0), Shelly Pro 3EM ausschließlich für die Phasenanzeige. Unabhängige Vorzeichen, Quellenbezeichnung und gespeicherte Zuordnungen.
+- Energiefluss, Hausverbrauchsbilanz, Statistik und Kosten nutzen weiterhin den Hauptzähler. Keine Addition oder automatische Umschaltung auf die Phasenquelle; diese liefert keine Energiewerte. Standard bleibt „Hauptzähler verwenden“; ältere Konfigurationen behalten ihr Verhalten.
+- Einrichtungsassistent unterstützt getrennte HA-Geräte und eindeutige OBIS-Sensorvorschläge; vorhandene Entitätszuordnungen bleiben geschützt. Expertenmodus kann gespeicherte Phasen in leere Felder übernehmen.
+- Demo-Szenario Ecotracker + Shelly, YAML-Beispiele und vier Installationsanleitungen aktualisiert. Lokale JavaScript-Regressionsprüfungen einschließlich kombinierter Messwerte und Statistik bestanden; Browser-CI und Test der Kombination in einer realen HA-Installation stehen aus.
+
 # 1.0.0-beta.10
 
 - Live-Energiefluss kompakter: dauerhaften Erklärungstext unter den Leistungskacheln entfernt; technische Hinweise bleiben in den mehrsprachigen Installationsanleitungen. Bedarfsabhängige Diagnosewerte, Energiefluss, Berechnungen und Zuordnungen unverändert.

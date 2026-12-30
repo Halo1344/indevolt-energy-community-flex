@@ -97,3 +97,67 @@ assert.match(houseEditor.shadowRoot.innerHTML,/Hausverbrauch automatisch berechn
 houseEditor.changed({dataset:{path:'estimate_house_power',kind:'boolean'},checked:false});
 assert.equal(houseEditor._config.estimate_house_power,false);
 console.log('OK: Hausverbrauch aus Netz- und AC-Livewerten, Messsensor-Vorrang, Netzbezug/Einspeisung/Netzladung, Nullwerte, kW, fehlende/inkonsistente Messungen, getrennte Geräteansicht, Mehrgeräte und Editor-Abschaltung.');
+
+// Beta 11: independent phase-only source. Never mix the readings or statistics.
+const ecoprofile={sign:'import_positive',entities:{netz_leistung:'sensor.eco_grid',eco_netzbezug:'sensor.eco_import',eco_einspeisung:'sensor.eco_export'}};
+const phaseprofile={name:'Shelly Pro 3EM',sign:'export_positive',entities:{
+ netz_phase_a_leistung:'sensor.shelly_l1',netz_phase_b_leistung:'sensor.shelly_l2',netz_phase_c_leistung:'sensor.shelly_l3',
+ // Unrelated keys must be ignored, even if supplied in YAML.
+ netz_leistung:'sensor.shelly_grid',eco_netzbezug:'sensor.shelly_import',eco_einspeisung:'sensor.shelly_export'}};
+const combined={meter_type:'ecotracker',meter_profiles:{ecotracker:ecoprofile,shelly:{entities:roles}},phase_meter_type:'shelly',phase_meter_profiles:{shelly:phaseprofile},devices:[dev(1)],price_per_kwh:.3029};
+const combinedStates={...states,'sensor.eco_grid':state(154,'W'),'sensor.eco_import':state(1500,'kWh'),'sensor.eco_export':state(500,'kWh'),
+ 'sensor.shelly_l1':state(-54.3,'W'),'sensor.shelly_l2':state(-.0932,'kW'),'sensor.shelly_l3':state(-7.9,'W'),
+ 'sensor.shelly_grid':state(155.4,'W'),'sensor.shelly_import':state(70,'kWh'),'sensor.shelly_export':state(99,'kWh'),
+ 'sensor.out1':state(0,'W'),'sensor.in1':state(0,'W')};
+const twin=make({...combined,entities:{}},combinedStates);
+assert.equal(twin.gridPower(),154);assert.equal(twin.monitorPower(),154);expected(twin,154);
+assert.equal(twin.meterLabel(),'Ecotracker');assert.equal(twin.phaseMeterLabel(),'Shelly Pro 3EM');
+assert.equal(twin.meterPower('netz_phase_a_leistung'),54.3);
+assert.ok(Math.abs(twin.meterPower('netz_phase_b_leistung')-93.2)<.00001);
+assert.equal(twin.meterPower('netz_phase_c_leistung'),7.9);
+assert.match(twin.ecoPanel(),/Phasenleistung · Shelly Pro 3EM/);assert.match(twin.ecoPanel(),/154 W/);
+assert.match(twin.ecoPanel(),/54,3 W/);assert.match(twin.ecoPanel(),/93,2 W/);assert.match(twin.ecoPanel(),/7,9 W/);
+assert.equal(twin.config.phase_meter_profiles.shelly.entities.eco_netzbezug,undefined);
+assert.equal(twin.entity('eco_netzbezug'),'sensor.eco_import');assert.equal(twin.entity('eco_einspeisung'),'sensor.eco_export');
+twin.config.show_ecotracker=true;
+let requests=0;
+twin.h.callWS=async request=>{
+ requests++;assert.deepEqual([...request.statistic_ids],['sensor.eco_import','sensor.eco_export']);
+ return {'sensor.eco_import':[{start:Date.parse(request.start_time),change:2.21}],'sensor.eco_export':[{start:Date.parse(request.start_time),change:0}]};
+};
+for(const period of ['day','month','year','years']){
+ twin.ecoPeriod=period;await twin.ecoHistory();
+ assert.equal(twin.ecoCache[twin.ecoKey()].values[0],2.21);assert.equal(twin.ecoCache[twin.ecoKey()].values[1],0);
+ assert.match(twin.ecoPanel(),/0,67 €/);
+}
+assert.equal(requests,4);
+const failed=make(combined,{...combinedStates,'sensor.eco_grid':state('unavailable','W'),'sensor.eco_import':state('unavailable','kWh')});
+assert.equal(failed.gridPower(),null);assert.equal(failed.monitorPower(),null);
+assert.equal(failed.meterPower('netz_phase_a_leistung'),54.3);
+assert.equal(make(combined,{...combinedStates,'sensor.shelly_l1':state('unavailable','W')}).meterPower('netz_phase_a_leistung'),null);
+// No hidden fallback to secondary phases when the main meter has no total sensor.
+const noMainTotal={...combined,meter_profiles:{ecotracker:{entities:{...ecoprofile.entities,netz_leistung:''}}}};
+assert.equal(make(noMainTotal,combinedStates).gridPower(),null);
+const primaryOwnPhases={...noMainTotal,meter_profiles:{ecotracker:{entities:{...roles,netz_leistung:''}}}};
+assert.equal(make(primaryOwnPhases,combinedStates).gridPower(),350);
+const same=make({...combined,phase_meter_type:'same'},combinedStates);
+assert.equal(same.gridPower(),154);assert.equal(same.entity('netz_phase_a_leistung'),null);
+assert.doesNotMatch(same.ecoPanel(),/Phasenleistung/);
+const hidden=make({...combined,show_phases:false},combinedStates);assert.doesNotMatch(hidden.ecoPanel(),/Phasenleistung/);
+const blank=make({...combined,phase_meter_profiles:{}},combinedStates);assert.equal(blank.gridPower(),154);assert.equal(blank.entity('netz_phase_a_leistung'),null);
+assert.match(blank.ecoPanel(),/Keine Daten/);
+const edit=new Editor();edit.setConfig({meter_profiles:profiles,meter_type:'shelly'});
+assert.equal(edit._config.phase_meter_type,'same');
+edit.changed({dataset:{path:'phase_meter_type',kind:'phase-meter'},value:'shelly'});
+assert.match(edit.shadowRoot.innerHTML,/phase_meter_profiles\.shelly\.entities\.netz_phase_a_leistung/);
+edit.action({action:'copy-primary-phases'});
+assert.equal(edit._config.phase_meter_profiles.shelly.entities.netz_phase_a_leistung,'sensor.l1');
+edit.changed({dataset:{path:'phase_meter_profiles.shelly.entities.netz_phase_a_leistung',kind:'entity'},value:'sensor.custom_phase'});
+edit.action({action:'copy-primary-phases'});
+assert.equal(edit._config.phase_meter_profiles.shelly.entities.netz_phase_a_leistung,'sensor.custom_phase');
+edit.changed({dataset:{path:'meter_type',kind:'meter'},value:'ecotracker'});
+edit.changed({dataset:{path:'phase_meter_type',kind:'phase-meter'},value:'same'});
+edit.changed({dataset:{path:'phase_meter_type',kind:'phase-meter'},value:'shelly'});
+assert.equal(edit._config.phase_meter_profiles.shelly.entities.netz_phase_a_leistung,'sensor.custom_phase');
+assert.equal(edit._config.meter_profiles.shelly.entities.netz_phase_a_leistung,'sensor.l1');
+console.log('OK: kombinierte Zählerprofile – Ecotracker-Netzwerte/Statistik/Kosten, Shelly-Phasen, unabhängige Vorzeichen, Einheiten, Quellenlabel, Ausfälle, kein Fremdzähler-Fallback, getrennte Zuordnung und Rückkehr zum Einzelzähler.');

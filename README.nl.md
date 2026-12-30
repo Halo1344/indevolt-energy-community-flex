@@ -4,9 +4,9 @@
 
 Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
 
-**Huidige ontwikkelversie: [1.0.0 Bèta 10](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.10).**
+**Huidige ontwikkelversie: [1.0.0 Bèta 11](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.11).**
 
-## Wat is nieuw? Bèta 1 tot en met bèta 10
+## Wat is nieuw? Bèta 1 tot en met bèta 11
 
 - **Bèta 1:** Zelfstandige kaart met zeven apparaatprofielen, energiestroom, opslag, statistieken en eigen foto's.
 - **Bèta 2:** Stabiele scrollpositie bij live-updates. Installatie, scrollen, hoofdaccu en extra accu getest met een SF3000 Hybrid Pro op iPhone.
@@ -18,8 +18,9 @@ Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Z
 - **Bèta 8:** Accuvermogen en AC-vermogen gescheiden; ontlaadanimatie stopt bij bevestigde 0 W AC-uitgang. Tijdens de praktijktest werden nog tijdelijke restwaarden van de accu waargenomen.
 - **Bèta 9:** Houdt rekening met de bedrijfstoestand per opslagapparaat; actieve ontlaadweergave toont 0 W bij 0 W AC-uitgang, afwijkende accumeetwaarden blijven zichtbaar als diagnose. Gedrag na stoppen met ontladen getest op de SF3000 Hybrid Pro.
 - **Bèta 10:** Compacte live-energiestroom zonder permanente uitlegtekst. Technische informatie blijft in de handleiding; weergave en stand-by gecontroleerd op iPhone.
+- **Bèta 11:** Optionele onafhankelijke fasebron (bijv. Ecotracker voor netvermogen en afname-/terugleveringstellers, Shelly Pro 3EM voor L1–L3). Afzonderlijke tekeninstellingen, bronlabel en configuratieassistent; lokaal getest met gesimuleerde waarden.
 
-De praktijktests betreffen één installatie met SF3000 Hybrid Pro, hoofdaccu en extra accu en Shelly Pro 3EM. Andere apparaatprofielen, metertypen, teruglevering via de slimme meter en de configuratieassistent moeten nog in de praktijk worden getest. Berekende waarden zijn niet onafhankelijk gemeten.
+De praktijktests betreffen één installatie met SF3000 Hybrid Pro, hoofdaccu en extra accu en Shelly Pro 3EM. Andere apparaatprofielen, metertypen, teruglevering via de slimme meter en de configuratieassistent moeten nog in de praktijk worden getest. Berekende waarden zijn niet onafhankelijk gemeten. De gecombineerde meterkeuze van bèta 11 is nog niet in een echte HA-installatie getest.
 
 Alle wijzigingen staan in het [CHANGELOG](CHANGELOG.md) en bij de [Releases](https://github.com/Halo1344/indevolt-energy-community-flex/releases).
 
@@ -70,7 +71,7 @@ Officiële handleiding: [Home Assistant – Marketplace](https://www.home-assist
 
 1. Voeg de kaart toe aan het dashboard en kies bovenaan de editor **Einrichtungsassistent starten** (assistent starten).
 2. Selecteer de gevonden Indevolt-opslagapparaten. Controleer het model en het teken van het batterijvermogen.
-3. Kies optioneel een reeds geïntegreerde slimme meter: Shelly, Indevolt Smartmeter, Ecotracker of Solarman IR-meterlezer. Controleer het teken van het netvermogen.
+3. Kies optioneel een reeds geïntegreerde slimme meter: Shelly, Indevolt Smartmeter, Ecotracker of Solarman IR-meterlezer. Controleer het teken van het netvermogen. Vanaf bèta 11 kan onder **Phasenquelle (optional)** (fasebron) optioneel een tweede HA-apparaat voor L1–L3 met een eigen teken worden gekozen.
 4. Kies **Sensoren vorschlagen** (sensoren voorstellen). De assistent stelt entiteiten per HA-apparaat voor, inclusief beschikbare MPPT-ingangen en accupacks, wanneer namen en eenheden eenduidig overeenkomen.
 5. Lees de meldingen en open elk apparaat om de koppelingen te controleren. Ontbrekende of dubbelzinnige sensoren blijven leeg. Is de hoofdbatterij-laadstand uitgeschakeld, activeer deze in de Indevolt-integratie (zie hieronder) en zoek opnieuw.
 6. Kies **Zuordnung übernehmen** (koppelingen toepassen). Voeg eventueel foto's en andere sensoren toe in de expertmodus en kies vervolgens **Speichern** (opslaan).
@@ -126,11 +127,21 @@ Een geldige meting `available_kwh` heeft voorrang. Anders wordt per apparaat ges
 ### Keuze van de slimme meter (vanaf bèta 4)
 
 1. Integreer de meter eerst in Home Assistant. De kaart maakt geen directe verbinding met apparaten.
-2. Open **Smart Meter / Zählerauswahl** (meterkeuze) in de kaarteditor en kies **Shelly**, **Indevolt Smartmeter**, **Ecotracker** of **Solarman IR Zählerleser** (IR-meterlezer). Er is slechts één profiel actief. Bestaande koppelingen blijven behouden onder ‘Bisherige Zuordnung (manuell)’ (vorige handmatige koppeling). Via een knop kunnen ze naar lege velden van een nieuw profiel worden gekopieerd.
+2. Open **Smart Meter / Zählerauswahl** (meterkeuze) in de kaarteditor en kies **Shelly**, **Indevolt Smartmeter**, **Ecotracker** of **Solarman IR Zählerleser** (IR-meterlezer). Eén hoofdmeter levert netvermogen en beide energietellers. Vanaf bèta 11 kan een tweede profiel optioneel alleen fasewaarden leveren. Bestaande koppelingen blijven behouden onder ‘Bisherige Zuordnung (manuell)’ (vorige handmatige koppeling). Via een knop kunnen ze naar lege velden van een nieuw profiel worden gekopieerd.
 3. Koppel het totale netvermogen met teken (W/kW) op de netaansluiting en controleer de richting aan de hand van werkelijke afname en teruglevering. Zonder gekoppelde totaalsensor kan de volledige som van drie verschillende fasesensoren worden gebruikt. Fasen zijn optioneel; laat ze leeg bij een IR-lezer zonder fasesensoren. Geen terugval op een ander profiel.
 4. Koppel voor statistieken afzonderlijke cumulatieve totale afname- en terugleveringstellers in Wh/kWh/MWh. Als alleen energietellers per fase beschikbaar zijn, gebruik zo nodig geschikte HA-helpers en controleer of ze de facturatiemeting correct weergeven. Een afzonderlijke huisverbruikssensor onder **Manager und Hausverbrauch** is optioneel.
 
 Elk profiel bewaart zijn eigen entiteiten en levert het gekozen netvermogen aan de live energiestroom en de metermonitor. Ontbrekende waarden of ongeschikte eenheden leiden niet tot verzonnen metingen. Entiteits-ID’s verschillen per installatie. Shelly Pro 3EM is in bèta 4 in echt Home Assistant getest op netafname, drie fasen en dagstatistieken. Terugleverrichting en de drie andere meterprofielen moeten nog met echte apparaten worden getest.
+
+### Twee meters combineren (vanaf bèta 11)
+
+Voorbeeld: **Ecotracker + Shelly Pro 3EM** op dezelfde netaansluiting (geen dubbele energietelling).
+
+1. Kies in de kaarteditor onder **Smart Meter / Zählerauswahl → Zählertyp (Hauptzähler)** (hoofdmeter) Ecotracker. Koppel het totale netvermogen en cumulatieve tellers **1.8.0 (netafname)** en **2.8.0 (teruglevering)**. De hoofdmeter levert live-energiestroom, huisvermogensbalans, statistieken en stroomkosten.
+2. Kies onder **Phasenquelle (optional)** (fasebron) Shelly. Koppel L1, L2 en L3 (W/kW). Zijn de fasen al ingesteld in het opgeslagen Shelly-meterprofiel, kies dan **Phasen des gespeicherten Zählerprofils in leere Felder übernehmen** (fasen uit het opgeslagen profiel naar lege velden kopiëren). Optionele weergavenaam: ‘Shelly Pro 3EM’. Controleer het teken van de tweede meter afzonderlijk.
+3. Of kies in de configuratieassistent Ecotracker voor netvermogen en energietellers en Shelly als fasebron. Controleer de voorstellen vóór overname en sla daarna op.
+
+De fasebron levert alleen de drie fasewaarden en wordt in de monitor vermeld. De energietellers daarvan worden niet gebruikt. Ontbrekende of niet-beschikbare hoofdmetingen worden nooit vervangen door de fasen van de tweede meter. Kleine verschillen tussen het totale netvermogen en de som van de fasen kunnen ontstaan door metingen of verschillende actualisatietijden. Dag-/maand-/jaar-/meerjarentotalen vereisen HA-langetermijnstatistieken van de hoofdmeter; lopende intervallen kunnen ontbreken. Kies bij één meter **Hauptzähler verwenden (Standard)** (hoofdmeter gebruiken, standaard) of schakel fasen uit. Bestaande configuraties blijven hetzelfde werken. Demovoorbeeld ‘SF3000 Hybrid Pro · Ecotracker + Shelly’. Combinatie lokaal getest met gesimuleerde gegevens; praktijktest volgt.
 
 ### Huisverbruik in de live energiestroom (vanaf bèta 5)
 
@@ -147,7 +158,7 @@ Een geldige afzonderlijke huisverbruikssensor heeft voorrang. Anders wordt het t
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs && node wizard-test.mjs && node flow-test.mjs`
 
-Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven apparaatprofielen, AC/ECO zonder MPPT, gemengde apparaten, tekenconventies, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken, modelwijziging in de editor, restcapaciteit en voorrang voor metingen, meterprofielen en huisvermogensbalans, configuratieassistent, laad-/ontlaadovergangen en compacte weergave. Lokale Node-tests tot en met bèta 10. Bevestigde praktijktests en nog openstaande controles zijn hierboven beschreven; dit is geen validatie van alle apparaten of bedrijfstoestanden.
+Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven apparaatprofielen, AC/ECO zonder MPPT, gemengde apparaten, tekenconventies, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken, modelwijziging in de editor, restcapaciteit en voorrang voor metingen, meterprofielen en huisvermogensbalans, configuratieassistent, laad-/ontlaadovergangen en compacte weergave. Lokale Node-tests tot en met bèta 11, inclusief onafhankelijke meter-/faseprofielen, OBIS-koppeling, statistieken/kosten, afzonderlijke tekens, uitval en bescherming van bestaande koppelingen. Browser- en HA-praktijktest van de combinatie volgen. Bevestigde praktijktests en nog openstaande controles zijn hierboven beschreven; dit is geen validatie van alle apparaten of bedrijfstoestanden.
 
 ## Licentie
 

@@ -4,9 +4,9 @@
 
 Carte Lovelace autonome et non officielle pour Home Assistant. Dérivée de la carte Zendure Energy Community Flex, avec son propre type de carte et ses propres profils d'appareils. Le tableau de bord Zendure existant reste inchangé. Affichage uniquement des entités HA existantes, sans commandes de pilotage des appareils.
 
-**Version de développement actuelle : [1.0.0 Bêta 10](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.10).**
+**Version de développement actuelle : [1.0.0 Bêta 11](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.11).**
 
-## Nouveautés des bêtas 1 à 10
+## Nouveautés des bêtas 1 à 11
 
 - **Bêta 1 :** Carte autonome avec sept profils d'appareils, flux d'énergie, stockage, statistiques et photos personnelles.
 - **Bêta 2 :** Stabilisation du défilement lors des mises à jour en temps réel. Installation, défilement, batterie principale et supplémentaire testés sur un SF3000 Hybrid Pro avec un iPhone.
@@ -18,8 +18,9 @@ Carte Lovelace autonome et non officielle pour Home Assistant. Dérivée de la c
 - **Bêta 8 :** Séparation de la puissance batterie et AC ; arrêt de l'animation de décharge lorsque la sortie AC est confirmée à 0 W. Des valeurs résiduelles temporaires de la batterie ont encore été observées en conditions réelles.
 - **Bêta 9 :** Prise en compte de l'état de fonctionnement de chaque unité de stockage ; affichage de la décharge active à 0 W lorsque la sortie AC est à 0 W, avec conservation des mesures divergentes de la batterie à titre de diagnostic. Comportement après arrêt de la décharge testé sur le SF3000 Hybrid Pro.
 - **Bêta 10 :** Flux d'énergie en direct plus compact, sans texte explicatif permanent. Les notes techniques restent dans le guide ; présentation et veille vérifiées sur iPhone.
+- **Bêta 11 :** Source de phases indépendante facultative (par ex. Ecotracker pour la puissance réseau et les compteurs de prélèvement/injection, Shelly Pro 3EM pour L1–L3). Signes distincts, nom de la source et assistant ; testé localement avec valeurs simulées.
 
-Les tests en conditions réelles concernent une installation avec SF3000 Hybrid Pro, batterie principale et supplémentaire et Shelly Pro 3EM. Les autres profils d'appareils, types de compteurs, l'injection mesurée par le compteur intelligent et l'assistant de configuration restent à tester en conditions réelles. Les valeurs calculées n'ont pas fait l'objet de mesures indépendantes.
+Les tests en conditions réelles concernent une installation avec SF3000 Hybrid Pro, batterie principale et supplémentaire et Shelly Pro 3EM. Les autres profils d'appareils, types de compteurs, l'injection mesurée par le compteur intelligent et l'assistant de configuration restent à tester en conditions réelles. Les valeurs calculées n'ont pas fait l'objet de mesures indépendantes. La combinaison de compteurs de la bêta 11 n’a pas encore été testée dans une installation HA réelle.
 
 Toutes les modifications figurent dans le [CHANGELOG](CHANGELOG.md) et les [Releases](https://github.com/Halo1344/indevolt-energy-community-flex/releases).
 
@@ -70,7 +71,7 @@ Instructions officielles : [Home Assistant – Marketplace](https://www.home-ass
 
 1. Ajouter la carte au tableau de bord et choisir **Einrichtungsassistent starten** (démarrer l’assistant) en haut de l’éditeur.
 2. Choisir les batteries Indevolt détectées et vérifier le modèle et le signe de la puissance batterie.
-3. Sélectionner éventuellement un compteur déjà intégré : Shelly, Indevolt Smartmeter, Ecotracker ou lecteur IR Solarman. Vérifier le signe de la puissance réseau.
+3. Sélectionner éventuellement un compteur déjà intégré : Shelly, Indevolt Smartmeter, Ecotracker ou lecteur IR Solarman. Vérifier le signe de la puissance réseau. À partir de la bêta 11, choisir éventuellement un deuxième appareil HA pour L1–L3 sous **Phasenquelle (optional)** (source des phases), avec son propre signe.
 4. Choisir **Sensoren vorschlagen** (proposer les capteurs). L’assistant propose les entités de chaque appareil HA, y compris les entrées MPPT et les batteries disponibles, lorsque les noms et unités correspondent sans ambiguïté.
 5. Lire les avertissements et ouvrir chaque appareil pour vérifier les associations. Les capteurs manquants ou ambigus restent vides. Si le capteur de charge de la batterie principale est désactivé, l’activer dans l’intégration Indevolt (voir ci-dessous), puis relancer la recherche.
 6. Choisir **Zuordnung übernehmen** (appliquer les associations). Ajouter éventuellement des photos ou des capteurs en mode expert, puis choisir **Speichern** (enregistrer).
@@ -126,11 +127,21 @@ Une mesure valide `available_kwh` est prioritaire. Sinon, estimation par apparei
 ### Sélection du compteur (à partir de la bêta 4)
 
 1. Intégrer d’abord le compteur dans Home Assistant. La carte ne communique pas directement avec les appareils.
-2. Dans l’éditeur, ouvrir **Smart Meter / Zählerauswahl** (sélection du compteur) et choisir **Shelly**, **Indevolt Smartmeter**, **Ecotracker** ou **Solarman IR Zählerleser** (lecteur IR). Un seul profil est actif. Les anciennes associations restent dans « Bisherige Zuordnung (manuell) » (association manuelle). Un bouton permet de les copier dans les champs vides d’un nouveau profil.
+2. Dans l’éditeur, ouvrir **Smart Meter / Zählerauswahl** (sélection du compteur) et choisir **Shelly**, **Indevolt Smartmeter**, **Ecotracker** ou **Solarman IR Zählerleser** (lecteur IR). Un compteur principal fournit la puissance réseau et les deux compteurs d’énergie. À partir de la bêta 11, un deuxième profil peut fournir uniquement les valeurs de phases. Les anciennes associations restent dans « Bisherige Zuordnung (manuell) » (association manuelle). Un bouton permet de les copier dans les champs vides d’un nouveau profil.
 3. Associer la puissance réseau totale signée (W/kW) au point de raccordement et vérifier le signe en situation réelle. Si aucun capteur total n’est configuré, la somme complète de trois capteurs de phase distincts peut être utilisée. Les phases sont facultatives ; les laisser vides pour un lecteur IR sans capteurs de phase. Aucun recours à un autre profil.
 4. Pour les statistiques, associer des compteurs cumulés totaux distincts pour le prélèvement et l’injection en Wh/kWh/MWh. Si seuls des compteurs par phase existent, utiliser au besoin des assistants HA adaptés et vérifier qu’ils représentent la mesure de facturation. Un capteur indépendant de consommation du logement sous **Manager und Hausverbrauch** est facultatif.
 
 Chaque profil conserve ses propres entités et fournit la puissance réseau au flux d’énergie et au moniteur. Les valeurs indisponibles ou d’unité incompatible ne sont pas inventées. Les entités varient selon l’installation. Shelly Pro 3EM a été testé en conditions réelles dans Home Assistant en bêta 4 (prélèvement, trois phases et statistiques quotidiennes). Le sens d’injection et les trois autres profils restent à tester sur du matériel réel.
+
+### Combiner deux compteurs (à partir de la bêta 11)
+
+Exemple : **Ecotracker + Shelly Pro 3EM** au même point de raccordement (pas de double comptage de l’énergie).
+
+1. Dans l’éditeur, sous **Smart Meter / Zählerauswahl → Zählertyp (Hauptzähler)** (compteur principal), choisir Ecotracker. Associer la puissance réseau totale et les compteurs cumulés **1.8.0 (prélèvement)** et **2.8.0 (injection)**. Le compteur principal fournit le flux en direct, le bilan du logement, les statistiques et les coûts.
+2. Sous **Phasenquelle (optional)** (source des phases), choisir Shelly. Associer L1, L2, L3 (W/kW). Si les phases sont déjà configurées dans le profil Shelly enregistré, choisir **Phasen des gespeicherten Zählerprofils in leere Felder übernehmen** (copier les phases du profil enregistré dans les champs vides). Nom d’affichage facultatif : « Shelly Pro 3EM ». Vérifier séparément le signe du deuxième compteur.
+3. Ou, dans l’assistant de configuration, choisir Ecotracker pour la puissance réseau et les compteurs d’énergie, puis Shelly comme source des phases. Vérifier les propositions avant de les appliquer, puis enregistrer.
+
+La source de phases ne fournit que les trois valeurs de phases et son nom apparaît dans le moniteur. Ses compteurs d’énergie ne sont pas utilisés. En cas d’absence ou d’indisponibilité des valeurs du compteur principal, aucun remplacement par les phases du deuxième appareil. De petits écarts entre la puissance totale et la somme des phases peuvent résulter des mesures ou des instants d’actualisation. Les valeurs par jour/mois/année/plusieurs années nécessitent les statistiques HA à long terme du compteur principal ; les intervalles en cours peuvent manquer. Avec un seul compteur, choisir **Hauptzähler verwenden (Standard)** (utiliser le compteur principal, par défaut) ou désactiver les phases. Les configurations existantes conservent leur comportement. Exemple de démonstration « SF3000 Hybrid Pro · Ecotracker + Shelly ». Combinaison testée localement avec données simulées ; essai réel à effectuer.
 
 ### Consommation du logement dans le flux (depuis la bêta 5)
 
@@ -147,7 +158,7 @@ Un capteur de consommation indépendant valide est prioritaire. Sinon, la consom
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs && node wizard-test.mjs && node flow-test.mjs`
 
-Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils d'appareils, AC/ECO sans MPPT, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées, changement de modèle dans l'éditeur, capacité restante et priorité aux mesures, profils des compteurs et bilan de puissance du logement, assistant de configuration, transitions de charge/décharge et affichage compact. Tests Node locaux jusqu'à la bêta 10. Les tests réels confirmés et ceux restant à réaliser sont décrits ci-dessus ; cela ne valide pas tous les appareils ni tous les états de fonctionnement.
+Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils d'appareils, AC/ECO sans MPPT, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées, changement de modèle dans l'éditeur, capacité restante et priorité aux mesures, profils des compteurs et bilan de puissance du logement, assistant de configuration, transitions de charge/décharge et affichage compact. Tests Node locaux jusqu’à la bêta 11, y compris profils compteur/phases indépendants, association OBIS, statistiques/coûts, signes distincts, indisponibilités et protection des associations. Tests navigateur et HA réel de la combinaison à effectuer. Les tests réels confirmés et ceux restant à réaliser sont décrits ci-dessus ; cela ne valide pas tous les appareils ni tous les états de fonctionnement.
 
 ## Licence
 

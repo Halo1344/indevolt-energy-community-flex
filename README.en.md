@@ -4,9 +4,9 @@
 
 Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendure Energy Community Flex card, with its own card type and device profiles. The existing Zendure dashboard remains unchanged. Read-only display of existing HA entities; no device control commands.
 
-**Current development version: [1.0.0 Beta 10](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.10).**
+**Current development version: [1.0.0 Beta 11](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.11).**
 
-## What's new? Beta 1 to Beta 10
+## What's new? Beta 1 to Beta 11
 
 - **Beta 1:** Standalone card with seven device profiles, energy flow, storage, statistics and custom photos.
 - **Beta 2:** Stable scroll position during live updates. Installation, scrolling, main and additional batteries tested on an SF3000 Hybrid Pro with iPhone.
@@ -18,8 +18,9 @@ Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendur
 - **Beta 8:** Battery and AC power separated; discharge animation stops at confirmed 0 W AC output. Temporary residual battery readings were still observed in device testing.
 - **Beta 9:** Operating state considered for each storage unit; active discharge display shows 0 W when AC output is 0 W, while differing battery readings remain visible as diagnostics. Behavior after stopping discharge tested on the SF3000 Hybrid Pro.
 - **Beta 10:** Compact live energy flow without permanent explanatory text. Technical notes remain in the guide; layout and standby display checked on iPhone.
+- **Beta 11:** Optional independent phase source (e.g. Ecotracker for grid power and import/export counters, Shelly Pro 3EM for L1–L3). Separate polarity, source label and setup wizard; tested locally with simulated readings.
 
-Real-world tests cover one installation with an SF3000 Hybrid Pro, main and additional batteries and a Shelly Pro 3EM. Other device profiles, meter types, smart-meter export and the setup wizard still require real-world testing. Calculated values have not been independently measured.
+Real-world tests cover one installation with an SF3000 Hybrid Pro, main and additional batteries and a Shelly Pro 3EM. Other device profiles, meter types, smart-meter export and the setup wizard still require real-world testing. Calculated values have not been independently measured. The combined meter selection in Beta 11 has not yet been tested in a real HA installation.
 
 All changes are listed in the [CHANGELOG](CHANGELOG.md) and [Releases](https://github.com/Halo1344/indevolt-energy-community-flex/releases).
 
@@ -70,7 +71,7 @@ Official guide: [Home Assistant – Marketplace](https://www.home-assistant.io/i
 
 1. Add the card to the dashboard and select **Einrichtungsassistent starten** (start setup wizard) at the top of the editor.
 2. Select detected Indevolt storage devices. Check the models and battery power sign.
-3. Optionally select an already integrated smart meter: Shelly, Indevolt Smartmeter, Ecotracker or Solarman IR meter reader. Check the grid power sign.
+3. Optionally select an already integrated smart meter: Shelly, Indevolt Smartmeter, Ecotracker or Solarman IR meter reader. Check the grid power sign. From Beta 11, optionally choose a second HA device for L1–L3 under **Phasenquelle (optional)** (phase source), with its own sign.
 4. Select **Sensoren vorschlagen** (suggest sensors). The wizard proposes entities belonging to each HA device, including available MPPT inputs and battery packs, when names and units match unambiguously.
 5. Read the notices, expand each device and check the mappings. Missing or ambiguous sensors remain empty. If main battery SOC is disabled, enable it in the Indevolt integration (see below) and search again.
 6. Select **Zuordnung übernehmen** (apply mapping). Optionally add photos and further sensors in expert mode, then select **Speichern** (save).
@@ -126,11 +127,21 @@ A valid measured `available_kwh` takes precedence. Otherwise, each device is est
 ### Smart meter selection (from Beta 4)
 
 1. Integrate the meter into Home Assistant first. The card does not connect directly to devices.
-2. In the card editor open **Smart Meter / Zählerauswahl** (meter selection) and choose **Shelly**, **Indevolt Smartmeter**, **Ecotracker** or **Solarman IR Zählerleser** (IR meter reader). Only one profile is active. Existing mappings remain in “Bisherige Zuordnung (manuell)” (previous/manual mapping). A button can copy these mappings into empty fields of a new profile.
+2. In the card editor open **Smart Meter / Zählerauswahl** (meter selection) and choose **Shelly**, **Indevolt Smartmeter**, **Ecotracker** or **Solarman IR Zählerleser** (IR meter reader). One main meter supplies grid power and both energy counters. From Beta 11 a second profile can optionally supply phase readings only. Existing mappings remain in “Bisherige Zuordnung (manuell)” (previous/manual mapping). A button can copy these mappings into empty fields of a new profile.
 3. Assign signed total grid power at the grid connection (W/kW). Verify the sign against actual import/export. If no total sensor is assigned, the complete sum of three distinct phase sensors can be used. Phases are optional; leave them empty for an IR reader without phase sensors. No fallback to another profile.
 4. For statistics assign separate cumulative total import and export counters in Wh/kWh/MWh. If only per-phase energy counters exist, use suitable HA helpers if necessary and verify that they reflect billing meter readings. An independent household consumption sensor under **Manager und Hausverbrauch** is optional.
 
 Each profile stores its own entities and supplies the selected grid power to the live energy flow and meter monitor. Missing/unavailable readings or incompatible units do not produce invented values. Entity IDs vary by installation. Shelly Pro 3EM was tested in actual Home Assistant in Beta 4 for grid import, three phases and daily statistics. Export direction and the other three meter profiles still need real-world testing.
+
+### Combine two meters (from Beta 11)
+
+Example: **Ecotracker + Shelly Pro 3EM** at the same grid connection (no double counting of energy).
+
+1. In the card editor under **Smart Meter / Zählerauswahl → Zählertyp (Hauptzähler)** (main meter), choose Ecotracker. Assign total grid power and cumulative counters **1.8.0 (import)** and **2.8.0 (export)**. The main meter supplies live energy flow, household balance, statistics and electricity costs.
+2. Under **Phasenquelle (optional)** (phase source), choose Shelly. Assign L1, L2 and L3 (W/kW). If already configured in the stored Shelly meter profile, select **Phasen des gespeicherten Zählerprofils in leere Felder übernehmen** (copy phases from stored meter profile into empty fields). Optionally enter “Shelly Pro 3EM” as display name. Check this second meter’s polarity separately.
+3. Alternatively, in the setup wizard choose Ecotracker for grid power and energy counters and Shelly for the phase source. Review suggestions before applying, then save.
+
+The phase source supplies only phase readings and is labelled in the monitor. Its energy counters are not used. Missing or unavailable main-meter readings never fall back to the secondary meter’s phases. Small differences between total grid power and the sum of phases may arise from measurement or update timing. Day/month/year/multi-year totals require HA long-term statistics for the main meter; current intervals may be missing. For a single meter, select **Hauptzähler verwenden (Standard)** (use main meter, default) or disable phases. Existing configurations retain their behavior. Demo scenario “SF3000 Hybrid Pro · Ecotracker + Shelly”. Combination tested locally with simulated data; real-world test pending.
 
 ### Household consumption in the live flow (from Beta 5)
 
@@ -147,7 +158,7 @@ A valid dedicated household consumption sensor takes precedence. Otherwise, tota
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs && node wizard-test.mjs && node flow-test.mjs`
 
-Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven device profiles, AC/ECO without MPPT, mixed devices, sign conventions, missing values, rendered views, simulated statistics, editor model changes, remaining capacity and measurement precedence, meter profiles and household power balance, setup wizard, charge/discharge transitions and compact display. Local Node tests through Beta 10. Confirmed real-world tests and outstanding checks are described above; these do not constitute validation of every device or operating state.
+Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven device profiles, AC/ECO without MPPT, mixed devices, sign conventions, missing values, rendered views, simulated statistics, editor model changes, remaining capacity and measurement precedence, meter profiles and household power balance, setup wizard, charge/discharge transitions and compact display. Local Node tests through Beta 11 including independent meter/phase profiles, OBIS mapping, statistics/costs, separate signs, outages and existing mapping protection. Browser and real HA tests of the combination are pending. Confirmed real-world tests and outstanding checks are described above; these do not constitute validation of every device or operating state.
 
 ## License
 

@@ -1,8 +1,8 @@
-// Indevolt Energy 1.0.0-beta.10 – Community-Vorlage.
+// Indevolt Energy 1.0.0-beta.11 – Community-Vorlage.
 // Eigenständige, nur lesende Karte: Entitäten im Editor oder per YAML zuordnen.
 (()=> {
 const TYPE='custom:indevolt-energy-community-flex';
-const DISPLAY_VERSION='1.0 BETA 10';
+const DISPLAY_VERSION='1.0 BETA 11';
 const LAYOUTS=[['auto','Automatisch'],['phone','Handy'],['tablet','Tablet'],['desktop','Rechner']];
 const isLayout=v=>LAYOUTS.some(([k])=>k===v);
 const layoutMode=v=>isLayout(v)?v:'auto';
@@ -102,7 +102,7 @@ const GLOBAL_FIELDS=[
  ['eco_leistung','Smart Meter Netzleistung (W)'],['eco_netzbezug','Smart Meter Bezugszähler (Wh/kWh/MWh)'],
  ['eco_einspeisung','Smart Meter Einspeisezähler (Wh/kWh/MWh)']
 ];
-// A single selected meter is used for the grid flow and meter statistics.
+// Only the main meter supplies grid flow and energy statistics. An optional, independent meter can supply display-only phases.
 // Legacy configuration remains untouched; named profiles keep separate mappings.
 const METER_TYPES=[['manual','Bisherige Zuordnung (manuell)'],['shelly','Shelly'],['indevolt','Indevolt Smartmeter'],['ecotracker','Ecotracker'],['solarman_ir','Solarman IR Zählerleser']];
 const meterType=v=>METER_TYPES.some(([key])=>key===v)?v:'manual';
@@ -114,7 +114,12 @@ const METER_FIELDS=[
  ['netz_phase_b_leistung','Phase L2 (W/kW, optional)'],
  ['netz_phase_c_leistung','Phase L3 (W/kW, optional)']
 ];
-const phaseRoles=METER_FIELDS.slice(3).map(([k])=>k);
+const PHASE_FIELDS=METER_FIELDS.slice(3);
+const phaseRoles=PHASE_FIELDS.map(([k])=>k);
+const primaryPhaseRoles=phaseRoles.map(k=>'primary_'+k);
+const PHASE_METER_TYPES=[['same','Hauptzähler verwenden (Standard)'],['manual','Manuell (separat)'],...METER_TYPES.slice(1)];
+const phaseMeterType=v=>PHASE_METER_TYPES.some(([key])=>key===v)?v:'same';
+const meterTypeLabel=v=>v==='manual'?'Smart Meter':METER_TYPES.find(([k])=>k===v)?.[1]||'Smart Meter';
 const meterSign=v=>v==='export_positive'?'export_positive':'import_positive';
 const MODELS=["SF2000", "SF3000 Hybrid Pro", "SF3000 AC", "PF2000", "SF1200", "SF2000 ECO", "PF2000 ECO"];
 const NO_PV=new Set(['SF3000 AC','SF3000 Hybrid AC','SF3000 AC Pro','SolidFlex 3000 Hybrid AC','SF2000 ECO','PF2000 ECO','SolidFlex 3000 AC','SolidFlex 2000 ECO','PowerFlex 2000 ECO']);
@@ -135,6 +140,12 @@ function normalize(input){
  c.meter_profiles=Object.fromEntries(METER_TYPES.slice(1).map(([k])=>{
   const profile=object(raw[k]),entities=object(profile.entities);
   return [k,{sign:meterSign(profile.sign),entities:Object.fromEntries(METER_FIELDS.map(([key])=>[key,typeof entities[key]==='string'?entities[key].trim():'']))}];
+ }));
+ c.phase_meter_type=phaseMeterType(c.phase_meter_type);
+ const phaseRaw=object(c.phase_meter_profiles);
+ c.phase_meter_profiles=Object.fromEntries(PHASE_METER_TYPES.slice(1).map(([k])=>{
+  const profile=object(phaseRaw[k]),entities=object(profile.entities);
+  return [k,{name:typeof profile.name==='string'?profile.name.trim():'',sign:meterSign(profile.sign),entities:Object.fromEntries(PHASE_FIELDS.map(([key])=>[key,typeof entities[key]==='string'?entities[key].trim():'']))}];
  }));
  c.show_phases=c.show_phases!==false;
  c.estimate_house_power=c.estimate_house_power!==false;
@@ -159,6 +170,13 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
    for(const [k] of METER_FIELDS)this.roles[k]=this.meterProfile.entities[k];
    // Do not mix the former meter with the selected provider.
    delete this.roles.eco_leistung;
+  }
+  this.phaseMeterProfile=this.config.phase_meter_type==='same'?null:this.config.phase_meter_profiles[this.config.phase_meter_type];
+  if(this.phaseMeterProfile){
+   // Keep the main meter's phase roles for its own optional grid-power fallback.
+   // Never derive grid power or energy from the separate display-only meter.
+   for(const [i,k] of phaseRoles.entries())this.roles[primaryPhaseRoles[i]]=this.roles[k];
+   for(const k of phaseRoles)this.roles[k]=this.phaseMeterProfile.entities[k];
   }
   this.devices=this.config.devices.map((d,i)=>{
    const key='dev'+i;
@@ -190,21 +208,24 @@ class IndevoltEnergyCommunityFlex extends HTMLElement {
  // Schlüssel sind ausschließlich interne Rollen, keine Entitäten. Leere Zuordnungen bleiben ohne Daten.
  entity(key){const id=this.roles?.[key];return typeof id==='string'&&/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id.trim())?id.trim():null}
  state(key){const id=this.entity(key);return id?this.h?.states?.[id]:undefined}
- meterLabel(){return this.config?.meter_type==='manual'?'Smart Meter':METER_TYPES.find(([k])=>k===this.config?.meter_type)?.[1]||'Smart Meter'}
+ meterLabel(){return meterTypeLabel(this.config?.meter_type)}
+ phaseMeterLabel(){return this.phaseMeterProfile?title(this.phaseMeterProfile.name,this.config.phase_meter_type==='manual'?'Manuell':meterTypeLabel(this.config.phase_meter_type)):this.meterProfile?this.meterLabel():''}
  powerW(key){
   const state=this.state(key),n=this.numericState(state),u=state?.attributes?.unit_of_measurement;
   if(n===null)return null;
   return u==='W'||u==null||u===''?n:u==='kW'?n*1000:u==='MW'?n*1000000:null;
  }
  meterPower(key){
-  const value=this.meterProfile?this.powerW(key):this.v(key);
-  return value===null?null:value*(this.meterProfile?.sign==='export_positive'?-1:1);
+  const profile=this.phaseMeterProfile&&phaseRoles.includes(key)?this.phaseMeterProfile:this.meterProfile;
+  const value=profile?this.powerW(key):this.v(key);
+  return value===null?null:value*(profile?.sign==='export_positive'?-1:1);
  }
  gridPower(){
   if(!this.meterProfile)return this.powerW('netz_leistung');
   if(this.entity('netz_leistung'))return this.meterPower('netz_leistung');
-  const ids=phaseRoles.map(k=>this.entity(k));
-  return ids.every(Boolean)&&new Set(ids).size===3?this.sum(phaseRoles.map(k=>this.meterPower(k))):null;
+  const keys=this.phaseMeterProfile?primaryPhaseRoles:phaseRoles;
+  const ids=keys.map(k=>this.entity(k));
+  return ids.every(Boolean)&&new Set(ids).size===3?this.sum(keys.map(k=>this.meterPower(k))):null;
  }
  // Whole-home balance across the configured AC connections, never just the selected device.
  housePower(){
@@ -508,8 +529,8 @@ ha-card[data-layout="tablet"] .stats-table{margin-top:14px}
  async ecoHistory(){if(!this.h||this.ecoBusy||this.config?.show_ecotracker===false)return;const revision=this.configRevision,p=this.ecoPeriod,start=this.ecoRange(),key=this.ecoKey(),old=this.ecoCache[key];if(old&&Date.now()-old.time<60000)return;this.ecoBusy=true;try{const ids=this.ecoIds(),end=new Date(Math.min(+this.ecoEnd(start,p),Date.now())),rows=[];let d=new Date(start);while(d<end){let next=p==='day'?new Date(+d+3600000):p==='month'?new Date(d.getFullYear(),d.getMonth(),d.getDate()+1):p==='year'?new Date(d.getFullYear(),d.getMonth()+1,1):new Date(d.getFullYear()+1,0,1);rows.push({start:+d,end:+next,values:[null,null]});d=next}const data=await this.statisticData(ids,start,end,p==='day'?'hour':p==='month'?'day':'month');if(this.configRevision!==revision)return;ids.forEach((id,i)=>{const factor=this.ecoUnit(id);if(factor===null)return;for(const r of data[id]||[]){const ts=typeof r.start==='number'?(r.start<1e12?r.start*1000:r.start):Date.parse(r.start);const bucket=rows.find(b=>ts>=b.start&&ts<b.end);if(bucket&&typeof r.change==='number'&&Number.isFinite(r.change)&&r.change>=0)bucket.values[i]=(bucket.values[i]??0)+r.change*factor}});const values=ids.map((_,i)=>rows.some(b=>b.values[i]!==null)?rows.reduce((a,b)=>a+(b.values[i]??0),0):null);this.ecoCache[key]={time:Date.now(),values,rows};}catch(e){if(this.configRevision===revision)this.ecoCache[key]={time:Date.now(),values:[null,null],error:true}}finally{if(this.configRevision===revision){this.ecoBusy=false;if(this.tab==='home'){this.render();if(this.ecoKey()!==key)this.ecoHistory()}}}}
  ecoDetail32(r){const p=this.ecoPeriod,rows=r?.rows||[],f=this.f.bind(this),label=b=>new Date(b.start).toLocaleDateString('de-DE',p==='month'?{day:'2-digit',month:'2-digit'}:p==='year'?{month:'short'}:{year:'numeric'}),name=b=>p==='day'?new Date(b.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):label(b),max=Math.max(.001,...rows.flatMap(b=>b.values.map(v=>v??0))),sel=rows[this.ecoSelected??-1];return `<div style="margin:12px 0"><small>Blau: Netzbezug · Grün: Einspeisung</small><div style="display:grid;grid-template-columns:repeat(${Math.max(1,rows.length)},minmax(0,1fr));align-items:end;gap:1px;padding:8px 0;width:100%;min-width:0;max-width:100%;overflow:hidden">${rows.map((b,i)=>`<button data-eco-pick="${i}" aria-label="${name(b)}" style="min-width:0;width:100%;max-width:100%;padding:2px 0;overflow:hidden;background:${i===this.ecoSelected?'#344852':'transparent'}"><span style="display:flex;height:95px;align-items:end;justify-content:center;gap:2px">${b.values.map((v,j)=>`<span style="width:40%;height:${v===null?0:Math.max(1,v/max*90)}px;background:${j?'#36d6a0':'#60caff'};border-radius:2px"></span>`).join('')}</span><small style="font-size:${rows.length>20?8:10}px;white-space:nowrap">${rows.length>20&&i%3!==0&&i!==rows.length-1?'&nbsp;':p==='day'?new Date(b.start).getHours():p==='month'?new Date(b.start).getDate():label(b)}</small></button>`).join('')}</div>${sel?`<div class="tile"><small>${name(sel)}</small>${this.line('Netzbezug',f(sel.values[0],'kWh',2))}${this.line('Einspeisung',f(sel.values[1],'kWh',2))}${this.line('Kosten',f(this.cost(sel.values[0]),'€',2))}</div>`:''}<button data-eco-table style="width:100%;margin:8px 0">${this.ecoTableOpen?'Tabelle ausblenden':'Tabelle anzeigen'}</button><div style="overflow-x:auto;display:${this.ecoTableOpen?'block':'none'}"><table style="width:100%;font-size:11px;text-align:right;border-collapse:collapse"><thead><tr><th style="text-align:left">Zeitraum</th><th>Bezug kWh</th><th>Einspeis. kWh</th><th>Kosten €</th></tr></thead><tbody>${rows.map(b=>`<tr style="border-bottom:1px solid #30444d"><td style="text-align:left;padding:7px 0">${name(b)}</td><td style="color:#60caff">${f(b.values[0],'',2)}</td><td style="color:#36d6a0">${f(b.values[1],'',2)}</td><td style="color:#fb923c">${f(this.cost(b.values[0]),'',2)}</td></tr>`).join('')}</tbody></table></div></div>`}
  ecoNav32(){const d=this.ecoRange(),p=this.ecoPeriod,l=p==='years'?d.getFullYear()+' – '+(d.getFullYear()+4):d.toLocaleDateString('de-DE',p==='day'?{dateStyle:'medium'}:p==='month'?{month:'long',year:'numeric'}:{year:'numeric'});return `<div class="controls"><button data-eco-move="-1">‹</button><span style="flex:3;text-align:center;align-self:center">${l}</span><button data-eco-move="1" ${this.ecoOffset===0?'disabled':''}>›</button></div>`}
- ecoPhases31(){const a=phaseRoles.map(k=>this.meterPower(k)),scale=Math.max(100,...a.map(v=>Math.abs(v??0)));return `<small style="display:block;margin:12px 0 6px">Phasenleistung</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${a.map((v,i)=>{const c=v===null||v===0?'#94a3b8':v>0?'#60caff':'#36d6a0';return `<div class="tile" style="padding:8px 4px;text-align:center;min-width:0"><small>L${i+1}</small><div style="font-size:clamp(15px,4vw,23px);font-weight:700;color:${c};white-space:nowrap">${v>0?'+':''}${this.f(v,'W',1)}</div><div style="height:5px;background:#344852;border-radius:8px;margin:8px 4px;overflow:hidden"><div style="height:100%;width:${v===null?0:Math.abs(v)/scale*100}%;background:${c};border-radius:8px;animation:ecoPhase31 1.8s ease-in-out infinite alternate"></div></div><small style="font-size:10px;color:${c}">${v===null?'Keine Daten':v>0?'Netzbezug':v<0?'Einspeisung':'Standby'}</small></div>`}).join('')}</div><style>@keyframes ecoPhase31{from{opacity:.65}to{opacity:1}}@media(prefers-reduced-motion:reduce){div[style*="animation:ecoPhase31"]{animation:none!important}}</style>`}
- ecoPanel(){const f=this.f.bind(this),t=this.tile.bind(this),ids=this.ecoIds(),w=this.monitorPower(),color=w===null?'#94a3b8':w<0?'#36d6a0':'#60caff',key=this.ecoPeriod+':'+this.ecoRange().toISOString(),r=this.ecoCache[key],v=r?.values||[null,null],counter=id=>{const x=this.v(id),u=this.ecoUnit(id);return x===null||u===null?null:x*u};return `<div class="eco-content"><div class="eco-live"><div class="tile" style="text-align:center"><small>Aktuelle Netzleistung</small><div class="hero" style="color:${color}">${f(w===null?null:Math.abs(w),'W')}</div><small style="color:${color}">${w===null?'Nicht verfügbar':w>0?'Netzbezug':w<0?'Netzeinspeisung':'Kein Netzfluss'}</small></div>${this.config?.show_phases!==false&&(!this.meterProfile||phaseRoles.some(k=>this.entity(k)))?this.ecoPhases31():''}</div><div class="eco-stat"><div class="controls">${[['day','Tag'],['month','Monat'],['year','Jahr'],['years','Jahre']].map(([k,l])=>`<button data-eco="${k}" class="${this.ecoPeriod===k?'on':''}">${l}</button>`).join('')}</div>${this.ecoNav32()}<div class="grid">${t('Netzbezug',f(v[0],'kWh',2),'#60caff')}${t('Einspeisung',f(v[1],'kWh',2),'#36d6a0')}</div><div class="tile" style="text-align:center;margin-top:8px"><small>Stromkosten · ohne Grundpreis</small><div class="hero" style="color:#fb923c">${f(this.cost(v[0]),'€',2)}</div><small>Arbeitspreis: ${this.price()===null?'nicht eingerichtet':f(this.price(),'€/kWh',4)}</small></div><small style="margin:8px 0">${!r?'Statistik wird geladen …':r.error?'Statistik nicht verfügbar.':'Erfasste Statistikintervalle; laufende und fehlende Intervalle können fehlen. — = keine Daten. Summen können unvollständig sein.'}</small>${this.ecoDetail32(r)}${this.line('Zählerstand Netzbezug',f(counter(ids[0]),'kWh',4))}${this.line('Zählerstand Einspeisung',f(counter(ids[1]),'kWh',4))}</div></div>`}
+ ecoPhases31(){const a=phaseRoles.map(k=>this.meterPower(k)),scale=Math.max(100,...a.map(v=>Math.abs(v??0)));return `<small style="display:block;margin:12px 0 6px">Phasenleistung${this.phaseMeterLabel()?' · '+esc(this.phaseMeterLabel()):''}</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${a.map((v,i)=>{const c=v===null||v===0?'#94a3b8':v>0?'#60caff':'#36d6a0';return `<div class="tile" style="padding:8px 4px;text-align:center;min-width:0"><small>L${i+1}</small><div style="font-size:clamp(15px,4vw,23px);font-weight:700;color:${c};white-space:nowrap">${v>0?'+':''}${this.f(v,'W',1)}</div><div style="height:5px;background:#344852;border-radius:8px;margin:8px 4px;overflow:hidden"><div style="height:100%;width:${v===null?0:Math.abs(v)/scale*100}%;background:${c};border-radius:8px;animation:ecoPhase31 1.8s ease-in-out infinite alternate"></div></div><small style="font-size:10px;color:${c}">${v===null?'Keine Daten':v>0?'Netzbezug':v<0?'Einspeisung':'Standby'}</small></div>`}).join('')}</div><style>@keyframes ecoPhase31{from{opacity:.65}to{opacity:1}}@media(prefers-reduced-motion:reduce){div[style*="animation:ecoPhase31"]{animation:none!important}}</style>`}
+ ecoPanel(){const f=this.f.bind(this),t=this.tile.bind(this),ids=this.ecoIds(),w=this.monitorPower(),color=w===null?'#94a3b8':w<0?'#36d6a0':'#60caff',key=this.ecoPeriod+':'+this.ecoRange().toISOString(),r=this.ecoCache[key],v=r?.values||[null,null],counter=id=>{const x=this.v(id),u=this.ecoUnit(id);return x===null||u===null?null:x*u};return `<div class="eco-content"><div class="eco-live"><div class="tile" style="text-align:center"><small>Aktuelle Netzleistung</small><div class="hero" style="color:${color}">${f(w===null?null:Math.abs(w),'W')}</div><small style="color:${color}">${w===null?'Nicht verfügbar':w>0?'Netzbezug':w<0?'Netzeinspeisung':'Kein Netzfluss'}</small></div>${this.config?.show_phases!==false&&(this.phaseMeterProfile||!this.meterProfile||phaseRoles.some(k=>this.entity(k)))?this.ecoPhases31():''}</div><div class="eco-stat"><div class="controls">${[['day','Tag'],['month','Monat'],['year','Jahr'],['years','Jahre']].map(([k,l])=>`<button data-eco="${k}" class="${this.ecoPeriod===k?'on':''}">${l}</button>`).join('')}</div>${this.ecoNav32()}<div class="grid">${t('Netzbezug',f(v[0],'kWh',2),'#60caff')}${t('Einspeisung',f(v[1],'kWh',2),'#36d6a0')}</div><div class="tile" style="text-align:center;margin-top:8px"><small>Stromkosten · ohne Grundpreis</small><div class="hero" style="color:#fb923c">${f(this.cost(v[0]),'€',2)}</div><small>Arbeitspreis: ${this.price()===null?'nicht eingerichtet':f(this.price(),'€/kWh',4)}</small></div><small style="margin:8px 0">${!r?'Statistik wird geladen …':r.error?'Statistik nicht verfügbar.':'Erfasste Statistikintervalle; laufende und fehlende Intervalle können fehlen. — = keine Daten. Summen können unvollständig sein.'}</small>${this.ecoDetail32(r)}${this.line('Zählerstand Netzbezug',f(counter(ids[0]),'kWh',4))}${this.line('Zählerstand Einspeisung',f(counter(ids[1]),'kWh',4))}</div></div>`}
  storageHeader29(){return `<span class="storage29-head"><span>Gesamtspeicher</span><span class="storage29-buttons" style="flex-wrap:wrap">${(this.devices||[]).filter(d=>d.packs.length).map(d=>`<button data-storage="${d.key}" aria-expanded="${this.storageOpen.has(d.key)}" class="${this.storageOpen.has(d.key)?'on':''}">${this.devShort(d.key)}</button>`).join('')}</span></span>`}
  storageDetails29(){
   if(!this.storageOpen.size)return '';
@@ -622,9 +643,9 @@ const DEV_MATCH={
  aggr_discharge:role('batterie_gesamtentladeenergie|total_battery_discharge_energy|battery_total_discharge_energy','kWh')
 };
 const METER_MATCH={
- netz_leistung:role('netzleistung|zahler_leistung|grid_power|total_active_power|total_power|active_power|leistung|power','W|kW|MW'),
- eco_netzbezug:role('netzbezug_gesamt|netzbezug|total_import_energy|imported_energy|energy_import|total_energy_import|total_active_energy|total_energy|energie|energy','Wh|kWh|MWh'),
- eco_einspeisung:role('netzeinspeisung_gesamt|netzeinspeisung|total_export_energy|exported_energy|energy_export|total_energy_export|total_active_returned_energy|returned_energy|energieeinspeisung|energy_returned','Wh|kWh|MWh'),
+ netz_leistung:role('netzleistung|zahler_leistung|aktuelle_leistung|current_power|16_7_0|grid_power|total_active_power|total_power|active_power|leistung|power','W|kW|MW'),
+ eco_netzbezug:role('1_8_0|netzbezug_gesamt|netzbezug|total_import_energy|imported_energy|energy_import|total_energy_import|total_active_energy|total_energy|energie|energy','Wh|kWh|MWh'),
+ eco_einspeisung:role('2_8_0|netzeinspeisung_gesamt|netzeinspeisung|total_export_energy|exported_energy|energy_export|total_energy_export|total_active_returned_energy|returned_energy|energieeinspeisung|energy_returned','Wh|kWh|MWh'),
  netz_phase_a_leistung:role('phase_a_leistung|phase_l1_leistung|phase_a_power|phase_a_active_power|phase_l1_power|phase_l1|l1_power|l1_leistung','W|kW|MW'),
  netz_phase_b_leistung:role('phase_b_leistung|phase_l2_leistung|phase_b_power|phase_b_active_power|phase_l2_power|phase_l2|l2_power|l2_leistung','W|kW|MW'),
  netz_phase_c_leistung:role('phase_c_leistung|phase_l3_leistung|phase_c_power|phase_c_active_power|phase_l3_power|phase_l3|l3_power|l3_leistung','W|kW|MW')
@@ -723,7 +744,7 @@ function proposeMeter(group,states){
 }
 const isEmptyPlaceholder=d=>!d.ha_device_id&&!configuredIds(d).length&&!d.name&&!d.short_name&&!d.stat_label&&!d.packs.length&&d.model==='SF2000'&&d.battery_sign==='charge_positive';
 const fillBlank=(target,entries)=>{for(const [k,v] of Object.entries(entries))if(!target[k]&&v)target[k]=v;};
-function mergeWizard(config,selected,meter,states){
+function mergeWizard(config,selected,meter,states,phaseSelection){
  const c=normalize(config),warnings=[],errors=[],reviews=[];
  if(selected.length&&c.devices.length===1&&isEmptyPlaceholder(c.devices[0]))c.devices=[];
  for(const {group,model,sign} of selected){
@@ -761,10 +782,28 @@ function mergeWizard(config,selected,meter,states){
    const proposed=proposeMeter(group,states);fillBlank(profile.entities,proposed);
    if(!configured.length)profile.sign=sign;
    c.meter_type=group.type;c.show_ecotracker=true;
-   reviews.push({label:group.label+' – Smart Meter',meter:profile});
-   if(!profile.entities.netz_leistung&&!phaseRoles.every(k=>profile.entities[k]))warnings.push('Keine eindeutige Netzleistung oder vollständige drei Phasen erkannt. Zähler im Expertenmodus zuordnen.');
+   reviews.push({label:group.label+' – Netzleistung und Energiezähler',meter:profile});
+   if(!profile.entities.netz_leistung&&!phaseRoles.every(k=>profile.entities[k]))warnings.push('Keine eindeutige Netzleistung oder vollständige drei Phasen des Hauptzählers erkannt. Die separate Phasenmessung ersetzt diese nicht. Zähler im Expertenmodus zuordnen.');
    if(!profile.entities.eco_netzbezug||!profile.entities.eco_einspeisung)warnings.push('Kumulative Bezugs-/Einspeisezähler fehlen teilweise. Statistik bleibt entsprechend leer.');
    warnings.push('Vorzeichen am tatsächlichen Zähler prüfen. Hausverbrauch nur berechnen, wenn alle AC-Quellen erfasst sind.');
+  }
+ }
+ if(phaseSelection==='same'){
+  c.phase_meter_type='same';
+  reviews.push({label:'Phasen – Hauptzähler verwenden',meter:{sign:c.meter_profiles[c.meter_type]?.sign||'import_positive',entities:{}}});
+ }else if(phaseSelection){
+  const {group,sign}=phaseSelection,profile=c.phase_meter_profiles[group.type],ids=idSet(group.entries);
+  const configured=Object.values(profile.entities).filter(Boolean);
+  if(configured.some(id=>!ids.has(id))){
+   errors.push('Das gewählte Phasenprofil enthält Zuordnungen außerhalb dieses Geräts. Bitte im Expertenmodus prüfen; vorhandene Zuordnungen bleiben erhalten.');
+  }else{
+   const proposed=proposeMeter(group,states);
+   fillBlank(profile.entities,Object.fromEntries(phaseRoles.map(k=>[k,proposed[k]])));
+   if(!configured.length){profile.sign=sign;profile.name=group.label;}
+   c.phase_meter_type=group.type;c.show_phases=true;c.show_ecotracker=true;
+   reviews.push({label:group.label+' – nur Phasenleistung',meter:profile});
+   if(!phaseRoles.every(k=>profile.entities[k]))warnings.push(group.label+': Nicht alle Phasensensoren eindeutig erkannt. Fehlende Phasen bleiben ohne Wert.');
+   warnings.push('Beide Messgeräte müssen denselben Netzanschluss messen. Vorzeichen der Phasen separat prüfen. Die Phasenquelle liefert keine Energiewerte.');
   }
  }
  return {config:c,warnings,errors,reviews};
@@ -797,6 +836,7 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
   const value=this.get(path);
   if(kind==='sign')return `<label class="field"><span>${esc(label)}</span><select data-path="${path}" data-kind="sign"><option value="charge_positive" ${value!=='discharge_positive'?'selected':''}>Positiv = Laden</option><option value="discharge_positive" ${value==='discharge_positive'?'selected':''}>Positiv = Entladen</option></select></label>`;
   if(kind==='meter')return `<label class="field"><span>${esc(label)}</span><select data-path="${path}" data-kind="meter">${METER_TYPES.map(([k,label])=>`<option value="${k}" ${meterType(value)===k?'selected':''}>${esc(label)}</option>`).join('')}</select></label>`;
+  if(kind==='phase-meter')return `<label class="field"><span>${esc(label)}</span><select data-path="${path}" data-kind="phase-meter">${PHASE_METER_TYPES.map(([k,label])=>`<option value="${k}" ${phaseMeterType(value)===k?'selected':''}>${esc(label)}</option>`).join('')}</select></label>`;
   if(kind==='meter-sign')return `<label class="field"><span>${esc(label)}</span><select data-path="${path}" data-kind="meter-sign"><option value="import_positive" ${value!=='export_positive'?'selected':''}>Positiv = Netzbezug</option><option value="export_positive" ${value==='export_positive'?'selected':''}>Positiv = Einspeisung</option></select></label>`;
   if(kind==='layout')return `<label class="field"><span>${esc(label)}</span><select data-path="${path}" data-kind="layout">${LAYOUTS.map(([k,label])=>`<option value="${k}" ${layoutMode(value)===k?'selected':''}>${label}</option>`).join('')}</select></label>`;
   const type=kind==='boolean'?'checkbox':kind==='price'?'number':'text';
@@ -830,7 +870,7 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
  button(action,label,di='',index='',danger=false){return `<button type="button" class="${danger?'danger':''}" data-action="${action}" data-device="${di}" data-index="${index}">${esc(label)}</button>`}
  async startWizard(){
   this.rememberOpen();
-  const w={loading:true,storage:[],meters:[],selected:{},meter:'',meterSign:'import_positive',stage:'choose',message:''};
+  const w={loading:true,storage:[],meters:[],selected:{},meter:'',meterSign:'import_positive',phaseMeter:'',phaseMeterSign:'import_positive',stage:'choose',message:''};
   this._wizard=w;this.render();
   const h=this._hass;
   try{
@@ -859,8 +899,10 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
   const selected=w.storage.filter(g=>w.selected[g.id]).map(group=>({group,...w.selected[group.id]}));
   if(selected.some(d=>!MODELS.includes(d.model))){w.message='Bitte für jedes gewählte Gerät ein Modell auswählen.';this.render();return;}
   const group=w.meters.find(g=>g.id===w.meter);
-  if(!selected.length&&!group)return;
-  w.review=mergeWizard(this._config,selected,group?{group,sign:w.meterSign}:null,this._hass?.states||{});
+  const phaseGroup=w.meters.find(g=>g.id===w.phaseMeter);
+  const phaseSelection=w.phaseMeter==='same'?'same':phaseGroup?{group:phaseGroup,sign:w.phaseMeterSign}:null;
+  if(!selected.length&&!group&&!phaseSelection)return;
+  w.review=mergeWizard(this._config,selected,group?{group,sign:w.meterSign}:null,this._hass?.states||{},phaseSelection);
   w.stage='review';this.render();
  }
  wizardApply(){
@@ -885,9 +927,9 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
    const notices=[...r.errors,...r.warnings];
    return `<div class="item wizard"><h3>2 · Zuordnung kontrollieren</h3><p>Nur eindeutige Entitäten wurden vorgeschlagen. Vorhandene Zuordnungen bleiben bestehen. Bei bestehenden Geräten bleiben auch Modell und Vorzeichen unverändert. Die folgenden Änderungen sind noch nicht übernommen. Öffne die Geräte, um alle Zuordnungen zu kontrollieren.</p>${notices.length?`<div class="notice"><strong>Bitte prüfen</strong><ul>${notices.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:''}${reviews}<div class="actions">${b('back','Zurück')}${b('apply','Zuordnung übernehmen',!!r.errors.length||!r.reviews.length)}${b('cancel','Abbrechen')}</div></div>`;
   }
-  const picked=w.storage.filter(g=>w.selected[g.id]),meter=w.meters.find(g=>g.id===w.meter);
+  const picked=w.storage.filter(g=>w.selected[g.id]),meter=w.meters.find(g=>g.id===w.meter),phaseMeter=w.meters.find(g=>g.id===w.phaseMeter);
   const items=w.storage.map((g,i)=>{const entry=w.selected[g.id];return `<div class="item"><label class="check"><span>${esc(g.label)}</span><input type="checkbox" data-wizard-device="${i}" ${entry?'checked':''}></label>${entry?`<label class="field"><span>Gerätemodell prüfen</span><select data-wizard-model="${i}"><option value="">Bitte Modell wählen</option>${MODELS.map(m=>`<option value="${esc(m)}" ${entry.model===m?'selected':''}>${esc(m)}</option>`).join('')}</select></label><label class="field"><span>Vorzeichen Akkuleistung (prüfen)</span><select data-wizard-sign="${i}">${signOptions(entry.sign)}</select></label>`:''}</div>`;}).join('');
-  return `<div class="item wizard"><h3>1 · Geräte und Smart Meter auswählen</h3><p>Die Geräte müssen bereits in Home Assistant integriert sein. Es werden nur vorhandene Sensoren gelesen, keine Geräte gesteuert.</p>${w.message?`<p role="status">${esc(w.message)}</p>`:''}<strong>Indevolt-Speicher</strong>${items||'<p>Keine passenden Speicher erkannt.</p>'}<label class="field"><span>Smart Meter (optional)</span><select data-wizard-meter><option value="">Bisherige Auswahl beibehalten / kein Zähler</option>${w.meters.map((g,i)=>`<option value="${i+1}" ${w.meter===g.id?'selected':''}>${esc(METER_TYPES.find(([k])=>k===g.type)[1]+' · '+g.label)}</option>`).join('')}</select></label>${meter?`<label class="field"><span>Vorzeichen Netzleistung (prüfen)</span><select data-wizard-meter-sign>${signOptions(w.meterSign,true)}</select></label>`:''}<p>Fehlt ein Gerät oder Sensor, kann die manuelle Zuordnung im Expertenmodus genutzt werden.</p><div class="actions">${b('review','Sensoren vorschlagen',!picked.length&&!meter||picked.some(g=>!MODELS.includes(w.selected[g.id].model)))}${b('start','Erneut suchen')}${b('cancel','Expertenmodus')}</div></div>`;
+  return `<div class="item wizard"><h3>1 · Geräte und Smart Meter auswählen</h3><p>Die Geräte müssen bereits in Home Assistant integriert sein. Es werden nur vorhandene Sensoren gelesen, keine Geräte gesteuert.</p>${w.message?`<p role="status">${esc(w.message)}</p>`:''}<strong>Indevolt-Speicher</strong>${items||'<p>Keine passenden Speicher erkannt.</p>'}<label class="field"><span>Netzleistung und Energiezähler (optional)</span><select data-wizard-meter><option value="">Bisherige Auswahl beibehalten / kein Zähler</option>${w.meters.map((g,i)=>`<option value="${i+1}" ${w.meter===g.id?'selected':''}>${esc(METER_TYPES.find(([k])=>k===g.type)[1]+' · '+g.label)}</option>`).join('')}</select></label>${meter?`<label class="field"><span>Vorzeichen Netzleistung (prüfen)</span><select data-wizard-meter-sign>${signOptions(w.meterSign,true)}</select></label>`:''}<label class="field"><span>Phasenquelle (optional)</span><select data-wizard-phase-meter><option value="">Bisherige Auswahl beibehalten</option><option value="same" ${w.phaseMeter==='same'?'selected':''}>Hauptzähler verwenden</option>${w.meters.map((g,i)=>`<option value="${i+1}" ${w.phaseMeter===g.id?'selected':''}>${esc(meterTypeLabel(g.type)+' · '+g.label)}</option>`).join('')}</select></label>${phaseMeter?`<label class="field"><span>Vorzeichen Phasenleistung (prüfen)</span><select data-wizard-phase-meter-sign>${signOptions(w.phaseMeterSign,true)}</select></label>`:''}<p>Beispiel: Ecotracker für Netzleistung und Energie, Shelly für L1–L3. Beide am selben Netzanschluss. Keine doppelte Energieerfassung. Fehlt ein Sensor, im Expertenmodus zuordnen.</p><div class="actions">${b('review','Sensoren vorschlagen',!picked.length&&!meter&&!phaseMeter&&w.phaseMeter!=='same'||picked.some(g=>!MODELS.includes(w.selected[g.id].model)))}${b('start','Erneut suchen')}${b('cancel','Expertenmodus')}</div></div>`;
  }
  bindWizard(){
   const root=this.shadowRoot;
@@ -907,20 +949,28 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
   root.querySelectorAll('[data-wizard-sign]').forEach(el=>el.addEventListener('change',()=>{const w=this._wizard,g=w.storage[Number(el.dataset.wizardSign)];w.selected[g.id].sign=el.value;}));
   root.querySelectorAll('[data-wizard-meter]').forEach(el=>el.addEventListener('change',()=>{const w=this._wizard;w.meter=w.meters[Number(el.value)-1]?.id||'';w.meterSign=this._config.meter_profiles[w.meters.find(g=>g.id===w.meter)?.type]?.sign||'import_positive';this.render();}));
   root.querySelectorAll('[data-wizard-meter-sign]').forEach(el=>el.addEventListener('change',()=>{this._wizard.meterSign=el.value;}));
+  root.querySelectorAll('[data-wizard-phase-meter]').forEach(el=>el.addEventListener('change',()=>{const w=this._wizard;w.phaseMeter=el.value==='same'?'same':w.meters[Number(el.value)-1]?.id||'';w.phaseMeterSign=this._config.phase_meter_profiles[w.meters.find(g=>g.id===w.phaseMeter)?.type]?.sign||'import_positive';this.render();}));
+  root.querySelectorAll('[data-wizard-phase-meter-sign]').forEach(el=>el.addEventListener('change',()=>{this._wizard.phaseMeterSign=el.value;}));
  }
 
  render(){
   const c=this._config;
   const general=this.details('general','Allgemein',`<div class="fields">${this.input('layout','Standardformat','layout')}${this.input('layout_key','Format-Profil (optional, für mehrere Karten)','text','default')}${this.input('location_label','Standortbezeichnung (optional)','text','z. B. Carport')}${this.input('price_per_kwh','Arbeitspreis (€/kWh)','price','optional')}${this.input('show_ecotracker','Smart Meter anzeigen','boolean')}${this.input('show_phases','Phasen anzeigen','boolean')}</div>`);
   const global=this.details('global','Manager und Hausverbrauch',this.entityFields('entities',GLOBAL_FIELDS.filter(([k])=>!['netz_leistung','eco_leistung','eco_netzbezug','eco_einspeisung',...phaseRoles].includes(k)))+this.input('estimate_house_power','Hausverbrauch automatisch berechnen','boolean')+'<p>Ein gültiger Hausverbrauchssensor hat Vorrang. Sonst Netzleistung + alle AC-Ausgänge − alle AC-Eingänge. Nur bei vollständig erfassten AC-Quellen und passenden Messpunkten nutzen; bei weiteren nicht erfassten Erzeugern/Speichern deaktivieren oder einen Hausverbrauchssensor zuordnen.</p>');
-  const meterBase='meter_profiles.'+c.meter_type;
+  const meterBase='meter_profiles.'+c.meter_type,phaseBase='phase_meter_profiles.'+c.phase_meter_type;
+  const separatePhase=c.phase_meter_type!=='same';
   const meter=this.details('meter','Smart Meter / Zählerauswahl',
-   `<div class="fields">${this.input('meter_type','Zählertyp','meter')}</div><p>Immer nur einen Zähler am Netzanschluss verwenden. Für jeden Typ bleiben die eigenen Entitätszuordnungen gespeichert. Die Karte liest vorhandene Home-Assistant-Entitäten; sie installiert keine Geräteintegration.</p>`+
+   `<div class="fields">${this.input('meter_type','Zählertyp (Hauptzähler)','meter')}</div><p>Ein Hauptzähler liefert Netzleistung, Bezug und Einspeisung. Optional einen zweiten Zähler nur für die Phasen auswählen. Beide müssen denselben Netzanschluss messen. Keine doppelte Energieerfassung.</p>`+
    (c.meter_type==='manual'?this.entityFields('entities',GLOBAL_FIELDS.filter(([k])=>['netz_leistung','eco_leistung','eco_netzbezug','eco_einspeisung',...phaseRoles].includes(k)))+
    '<p>Bestehende Zuordnung aus früheren Versionen. Für ein benanntes Profil oben den Zählertyp wählen.</p>':
-   `<div class="fields">${this.input(meterBase+'.sign','Vorzeichen der Netzleistung und Phasen','meter-sign')}</div>`+this.entityFields(meterBase+'.entities',METER_FIELDS)+
-   '<p>Gesamt-Netzleistung hat Vorrang. Alternativ werden drei vollständig zugeordnete Phasen summiert. Für die Statistik kumulative Gesamtzähler verwenden (ggf. HA-Helfer). Fehlende Werte bleiben „—“. Hausverbrauch wird bei vollständiger Leistungsbilanz berechnet; unter Manager und Hausverbrauch anpassbar.</p>'+
-   this.button('copy-legacy-meter','Bisherige Zuordnung in leere Felder übernehmen')));
+   `<div class="fields">${this.input(meterBase+'.sign',separatePhase?'Vorzeichen des Hauptzählers':'Vorzeichen der Netzleistung und Phasen','meter-sign')}</div>`+this.entityFields(meterBase+'.entities',separatePhase?METER_FIELDS.map(([key,label])=>[key,phaseRoles.includes(key)?label+' · Hauptzähler':label]):METER_FIELDS)+
+   '<p>Gesamt-Netzleistung hat Vorrang. Alternativ werden drei vollständig zugeordnete Phasen des Hauptzählers summiert. Für die Statistik kumulative Gesamtzähler verwenden (ggf. HA-Helfer). Fehlende Werte bleiben „—“. Hausverbrauch wird bei vollständiger Leistungsbilanz berechnet; unter Manager und Hausverbrauch anpassbar.</p>'+
+   this.button('copy-legacy-meter','Bisherige Zuordnung in leere Felder übernehmen'))+
+   `<div class="fields">${this.input('phase_meter_type','Phasenquelle (optional)','phase-meter')}</div>`+
+   (separatePhase?`<div class="fields">${this.input(phaseBase+'.name','Anzeigename der Phasenquelle (optional)','text','z. B. Shelly Pro 3EM')}${this.input(phaseBase+'.sign','Vorzeichen der separaten Phasenleistung','meter-sign')}</div>`+this.entityFields(phaseBase+'.entities',PHASE_FIELDS)+
+    '<p>Diese Quelle liefert nur L1–L3. Netzleistung, Statistik und Kosten bleiben beim Hauptzähler; kein automatischer Wechsel bei Ausfall.</p>'+
+    this.button('copy-primary-phases','Phasen des gespeicherten Zählerprofils in leere Felder übernehmen'):'')
+  );
 
   const photos=this.details('photos','Eigene Hintergrundbilder',`<p>Optional: Bilder vom Gerät auswählen oder einen lokalen Home-Assistant-Bildpfad eingeben. Gewählte Dateien werden für die Karte verkleinert und als Bilddaten in der Konfiguration gespeichert. Ohne Foto wird ein neutraler Hintergrund angezeigt.</p><div class="fields">${this.photoField('background_solar','Solaransicht')}${this.photoField('background_flow','Energiefluss')}</div>`);
   const devices=c.devices.map((d,i)=>{
@@ -968,6 +1018,7 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
   }
   target[key]=typeof val==='string'?val.trim():val;
   if(key==='meter_type'){this._config.meter_type=meterType(val);if(this._config.meter_type!=='manual')this._config.show_ecotracker=true;}
+  if(key==='phase_meter_type'){this._config.phase_meter_type=phaseMeterType(val);if(this._config.phase_meter_type!=='same'){this._config.show_phases=true;this._config.show_ecotracker=true;}}
   if(key==='model'&&path[0]==='devices'){if(!hasPV(target.model)){target.pv_inputs=[];for(const k of ['solar_input_power','aggr_solar','daily_production'])delete target.entities[k];}else if(!target.pv_inputs.length)target.pv_inputs=newDevice(target.model).pv_inputs;}
   this.rememberOpen();this.render();this.emit();
  }
@@ -977,6 +1028,11 @@ class IndevoltEnergyCommunityFlexEditor extends HTMLElement {
   if(action==='copy-legacy-meter'&&this._config.meter_type!=='manual'){
    const target=this._config.meter_profiles[this._config.meter_type].entities,old=this._config.entities;
    for(const [key] of METER_FIELDS)if(!target[key])target[key]=(key==='netz_leistung'?old.netz_leistung||old.eco_leistung:old[key])||'';
+   this.openSections.add('meter');
+  }
+  else if(action==='copy-primary-phases'&&this._config.phase_meter_type!=='same'){
+   const type=this._config.phase_meter_type,p=this._config.phase_meter_profiles[type],src=type==='manual'?this._config.entities:this._config.meter_profiles[type]?.entities;
+   for(const k of phaseRoles)if(!p.entities[k]&&src?.[k])p.entities[k]=src[k];
    this.openSections.add('meter');
   }
   else if(action==='add-device'){const n=this._config.devices.length;this._config.devices.push(newDevice());this.openSections.add('dev'+n)}
