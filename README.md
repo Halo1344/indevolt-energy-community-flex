@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. **Beta 2 wurde auf einem SF3000 Hybrid Pro mit Home Assistant auf dem iPhone erfolgreich erprobt (Installation, Scrollposition, Haupt- und Zusatzakku). Beta 3 ist lokal mit simulierten Zuständen geprüft; der Praxistest der neuen Berechnung steht aus.** Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
+Inoffizielle, eigenständige Lovelace-Karte für Home Assistant. Abgeleitet aus der Zendure Energy Community Flex Karte, aber mit eigenem Kartentyp und eigenen Geräteprofilen. Das bestehende Zendure-Dashboard bleibt unverändert. **Beta 2 wurde auf einem SF3000 Hybrid Pro mit Home Assistant auf dem iPhone erfolgreich erprobt (Installation, Scrollposition, Haupt- und Zusatzakku). Beta 3 (Restkapazität) und Beta 4 (Shelly Pro 3EM im Netzbezug) wurden ebenfalls an einer realen Installation erprobt. Beta 5 ist lokal mit simulierten Messwerten getestet; die neue Hausverbrauchsberechnung muss noch in Home Assistant geprüft werden.** Keine Steuerbefehle an Geräte, ausschließlich Anzeige vorhandener HA-Entitäten.
 
 ## Unterstützte Konfigurationsprofile
 
@@ -33,12 +33,12 @@ Quellen: [Home Assistant – Indevolt](https://www.home-assistant.io/integration
 
 ## Installation über den Home Assistant Marketplace (ab 2026.11)
 
-Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) benötigt hingegen kein GitHub-Konto.
+Der Marketplace ist in Home Assistant integriert und ersetzt HACS seit Version 2026.11. Für dieses noch nicht im Katalog gelistete Projekt muss ein GitHub-Konto verbunden sein. Die Verbindung erfolgt über den Gerätecode auf GitHub, nicht durch Eingabe deines GitHub-Passworts in HA. Die manuelle Installation über das [Release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) benötigt hingegen kein GitHub-Konto.
 
 1. Als Administrator in Home Assistant **Einstellungen > Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** (Add from link) wählen. Falls nötig, der Aufforderung zur GitHub-Verbindung folgen: den angezeigten Code auf GitHub bestätigen und zu HA zurückkehren.
 3. `https://github.com/Halo1344/indevolt-energy-community-flex` eingeben und hinzufügen. Falls nach dem Typ gefragt wird, **Dashboard** wählen.
-4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.4` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
+4. Den Eintrag **Indevolt Energy 1.0 Beta – Community Flex** öffnen und installieren. Die angezeigte Version überprüfen. Falls nötig, im Drei-Punkte-Menü **Andere Version installieren** (Install another version) wählen und `v1.0.0-beta.5` auswählen, sofern verfügbar. Ist die Beta nicht auswählbar, die obige manuelle Installation nutzen.
 5. Die HA-Oberfläche neu laden. Die Ressource wird normalerweise automatisch registriert; bei YAML-Ressourcenverwaltung die im Installationsdialog angezeigte Ressource eintragen. Im Dashboard die Karte hinzufügen und wie oben beschrieben konfigurieren.
 
 Für künftige Vorabversionen unter Einstellungen > Geräte & Dienste > Marketplace beim Repository die standardmäßig deaktivierte Entität **Pre-release** aktivieren und einschalten.
@@ -74,7 +74,7 @@ Interne YAML-Schlüssel sind keine HA-Entitäts-IDs. Echte IDs werden im lokalen
 | `house_power` | Separater bereits vorhandener Hausverbrauchssensor | W |
 | `eco_netzbezug` / `eco_einspeisung` | Kumulative Netzbezugs-/Einspeisezähler | Wh/kWh/MWh |
 
-**Vorzeichen:** der Karteneditor lässt pro Gerät `Positiv = Laden` (Standardannahme) bzw. `Positiv = Entladen` wählen. Vor produktiver Nutzung gegen reale Lade-/Entladesituation abgleichen. Fehlende Sensoren bleiben als „—“ sichtbar. Die Karte erzeugt keine Messwerte. Optionale Werte, die die Integration nicht liefert, bleiben leer, außer der ausdrücklich als Schätzung gekennzeichneten entladbaren Restkapazität; passende Helfer oder zusätzliche Sensoren können später ergänzt werden. Geräteleistungen können je nach Sensor Notstrom-/Bypass-Flüsse einschließen; Hausverbrauch und Netzleistung benötigen dafür geeignete eigenständige Messsensoren. Kein geschätzter Hausverbrauch aus unvollständigen Geräteflüssen. Gesamt-SOC über mehrere Geräte wird kapazitätsgewichtet berechnet, nur bei vollständiger Zuordnung.
+**Vorzeichen:** der Karteneditor lässt pro Gerät `Positiv = Laden` (Standardannahme) bzw. `Positiv = Entladen` wählen. Vor produktiver Nutzung gegen reale Lade-/Entladesituation abgleichen. Fehlende Sensoren bleiben als „—“ sichtbar. Die Karte erzeugt keine Messwerte. Optionale Werte, die die Integration nicht liefert, bleiben leer, außer der gekennzeichneten Schätzung der entladbaren Restkapazität und der berechneten Hausleistung; passende Helfer oder zusätzliche Sensoren können später ergänzt werden. Geräteleistungen können je nach Sensor Notstrom-/Bypass-Flüsse einschließen; Netzleistung benötigt eine Messung am Netzanschluss; der berechnete Hausverbrauch setzt vollständige, passende AC-Messwerte voraus. Gesamt-SOC über mehrere Geräte wird kapazitätsgewichtet berechnet, nur bei vollständiger Zuordnung.
 
 ### Hauptakku-Ladestand aktivieren
 
@@ -93,9 +93,13 @@ Ein gültiger Messsensor `available_kwh` hat Vorrang. Andernfalls schätzt die K
 1. Den gewünschten Zähler zuerst in Home Assistant integrieren. Die Karte kommuniziert nicht direkt mit den Geräten.
 2. Im Karteneditor **Smart Meter / Zählerauswahl** öffnen und unter **Zählertyp** zwischen **Shelly**, **Indevolt Smartmeter**, **Ecotracker** und **Solarman IR Zählerleser** wählen. Nur ein Zählerprofil ist gleichzeitig aktiv. Die bisherigen Zuordnungen bleiben unter „Bisherige Zuordnung (manuell)“ erhalten. Über die Schaltfläche können sie bei Bedarf in leere Felder eines neuen Profils übernommen werden.
 3. Die vorzeichenbehaftete Gesamt-Netzleistung am Netzanschluss (W/kW) zuordnen und das Vorzeichen anhand realer Netzbezug-/Einspeisewerte prüfen. Wenn kein Gesamtsensor zugeordnet ist, kann die vollständige Summe dreier unterschiedlicher Phasen verwendet werden. Phasen sind optional; für einen IR-Zähler ohne Phasensensoren bleiben sie leer. Kein Rückgriff auf Daten eines anderen Profils.
-4. Für die Statistik separate kumulative Gesamtzähler für Bezug und Einspeisung in Wh/kWh/MWh zuordnen. Bietet die Integration nur Einzelphasen-Energiezähler, ggf. geeignete HA-Helfer für Gesamtzähler verwenden; prüfen, ob diese die Abrechnungsmessung korrekt repräsentieren. Kein Hausverbrauch aus Netzbezug ableiten: unter **Manager und Hausverbrauch** einen eigenständigen Hausverbrauchssensor zuordnen (optional).
+4. Für die Statistik separate kumulative Gesamtzähler für Bezug und Einspeisung in Wh/kWh/MWh zuordnen. Bietet die Integration nur Einzelphasen-Energiezähler, ggf. geeignete HA-Helfer für Gesamtzähler verwenden; prüfen, ob diese die Abrechnungsmessung korrekt repräsentieren. Ein separater Hausverbrauchssensor unter **Manager und Hausverbrauch** ist optional.
 
-Die Profile speichern ihre Entitäten unabhängig und verwenden die ausgewählte Netzleistung im Live-Energiefluss und Energiemonitor. Bei fehlenden/falschen Einheiten oder nicht verfügbaren Messwerten keine erfundenen Daten. Geräte und Entitätsnamen sind installationsabhängig; die vier Zählerprofile werden zunächst mit simulierten Zuständen getestet, nicht an realen Shelly-, Indevolt-, Ecotracker- oder Solarman-Geräten.
+Die Profile speichern ihre Entitäten unabhängig und verwenden die ausgewählte Netzleistung im Live-Energiefluss und Energiemonitor. Bei fehlenden/falschen Einheiten oder nicht verfügbaren Messwerten keine erfundenen Daten. Geräte und Entitätsnamen sind installationsabhängig. Shelly Pro 3EM wurde in Beta 4 im realen Home Assistant mit Netzbezug, drei Phasen und Tagesstatistik geprüft. Die Einspeiserichtung und die drei anderen Zählerprofile müssen noch in realen Installationen geprüft werden.
+
+### Hausverbrauch im Live-Energiefluss (ab Beta 5)
+
+Ein gültiger separater Hausverbrauchssensor hat Vorrang. Ohne diesen berechnet die Karte den Gesamtverbrauch aus der vorzeichenbehafteten Netzleistung plus allen AC-Ausgangsleistungen minus allen AC-Eingangsleistungen der konfigurierten Speicher. Beispiel: 132 W Netzbezug und 0 W AC-Ein-/Ausgang ergeben 132 W Hausverbrauch. PV und Batterieleistung werden nicht zusätzlich addiert. Die Anzeige heißt „Gesamt · berechnet“ und zeigt auch in einer Einzelgeräteansicht das ganze Haus. Alle AC-Messwerte müssen verfügbar und plausibel sein; bei fehlenden Werten oder negativer Bilanz erscheint „—“. Die Berechnung setzt passende AC-Messpunkte und vollständig erfasste Stromquellen/Speicher voraus. Weitere aktive, nicht erfasste Erzeuger/Speicher oder abweichende Notstrom-/Bypass-Messpunkte können sie verfälschen. In diesem Fall einen geeigneten Hausverbrauchssensor zuordnen oder unter **Manager und Hausverbrauch** die automatische Berechnung deaktivieren.
 
 ## Statistik und Fotos
 
@@ -108,7 +112,7 @@ Die Profile speichern ihre Entitäten unabhängig und verwenden die ausgewählte
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
-Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Zusätzlich: automatische Entladegrenze, Messwertvorrang, Berechnung, fehlende Werte und Mehrgeräte-Summen. Beta 2 wurde im echten HA auf dem iPhone geprüft; Beta 3 und produktiver Smart Meter noch nicht.
+Tests: Syntax, Demo-/Kartencode-Gleichheit, Marketplace-Metadaten (`hacs.json`), Fotoverarbeitung im simulierten Browser, sieben Profile und AC-Alias, kein MPPT bei AC/ECO, gemischte Geräte, Vorzeichen, fehlende Werte, gerenderte Ansichten, simulierte Statistik, Modellwechsel im Editor. Zusätzlich: automatische Entladegrenze, Messwertvorrang, Berechnung, fehlende Werte und Mehrgeräte-Summen. Hinzu kommen Zählerprofile und Hausverbrauchsberechnung mit Messwertvorrang, Netzbezug, Netzladung, Einspeisung und fehlenden Werten. Praxistests: Beta 2, Restkapazität in Beta 3 sowie Shelly Pro 3EM in Beta 4. Beta 5: lokale Simulation.
 
 ## Lizenz
 

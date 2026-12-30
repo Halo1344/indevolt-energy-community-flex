@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendure Energy Community Flex card, with its own card type and device profiles. The existing Zendure dashboard remains unchanged. **Beta 2 was tested on a real SF3000 Hybrid Pro in Home Assistant on iPhone (installation, scrolling, main and additional batteries). Beta 3 has been tested locally with simulated states; its new calculation awaits live testing.** Read-only display of existing HA entities; no device control commands.
+Unofficial, standalone Lovelace card for Home Assistant. Derived from the Zendure Energy Community Flex card, with its own card type and device profiles. The existing Zendure dashboard remains unchanged. **Beta 2 was tested on a real SF3000 Hybrid Pro in Home Assistant on iPhone (installation, scrolling, main and additional batteries). Beta 3 (remaining capacity) and Beta 4 (Shelly Pro 3EM during import) were also tested in a real installation. Beta 5 was tested locally with simulated measurements; the new household calculation still needs live testing in Home Assistant.** Read-only display of existing HA entities; no device control commands.
 
 ## Supported configuration profiles
 
@@ -33,12 +33,12 @@ Download the [demo file](vorschau.html) and open it in a browser. The HTML conta
 
 ## Installation via Home Assistant Marketplace (2026.11 or later)
 
-Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) does not require a GitHub account.
+Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. This project is not yet listed in the catalog, so a connected GitHub account is required. Authorize the connection on GitHub using the device code; do not enter your GitHub password in HA. Manual installation from the [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) does not require a GitHub account.
 
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.4` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.5` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -74,7 +74,7 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 | `house_power` | Existing separate household consumption sensor | W |
 | `eco_netzbezug` / `eco_einspeisung` | Cumulative grid import/export meters | Wh/kWh/MWh |
 
-**Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty, except the explicitly labelled estimated dischargeable capacity; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; household consumption and grid power require appropriate separate measurement sensors. Household consumption is not estimated from incomplete device flows. Combined SOC is capacity-weighted only when all required values are assigned.
+**Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty, except the labelled estimated dischargeable capacity and calculated household power; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; grid power requires measurement at the grid connection; calculated household power requires complete and appropriate AC measurements. Combined SOC is capacity-weighted only when all required values are assigned.
 
 ### Enable the main battery SOC
 
@@ -93,9 +93,13 @@ A valid measured `available_kwh` takes precedence. Otherwise, each device is est
 1. Integrate the meter into Home Assistant first. The card does not connect directly to devices.
 2. In the card editor open **Smart Meter / Zählerauswahl** (meter selection) and choose **Shelly**, **Indevolt Smartmeter**, **Ecotracker** or **Solarman IR Zählerleser** (IR meter reader). Only one profile is active. Existing mappings remain in “Bisherige Zuordnung (manuell)” (previous/manual mapping). A button can copy these mappings into empty fields of a new profile.
 3. Assign signed total grid power at the grid connection (W/kW). Verify the sign against actual import/export. If no total sensor is assigned, the complete sum of three distinct phase sensors can be used. Phases are optional; leave them empty for an IR reader without phase sensors. No fallback to another profile.
-4. For statistics assign separate cumulative total import and export counters in Wh/kWh/MWh. If only per-phase energy counters exist, use suitable HA helpers if necessary and verify that they reflect billing meter readings. Do not equate import with household consumption: optionally assign an independent house-consumption sensor under **Manager und Hausverbrauch**.
+4. For statistics assign separate cumulative total import and export counters in Wh/kWh/MWh. If only per-phase energy counters exist, use suitable HA helpers if necessary and verify that they reflect billing meter readings. An independent household consumption sensor under **Manager und Hausverbrauch** is optional.
 
-Each profile stores its own entities and supplies the selected grid power to the live energy flow and meter monitor. Missing/unavailable readings or incompatible units do not produce invented values. Entity IDs vary by installation; the four profiles are initially tested using simulated states, not real meter hardware.
+Each profile stores its own entities and supplies the selected grid power to the live energy flow and meter monitor. Missing/unavailable readings or incompatible units do not produce invented values. Entity IDs vary by installation. Shelly Pro 3EM was tested in actual Home Assistant in Beta 4 for grid import, three phases and daily statistics. Export direction and the other three meter profiles still need real-world testing.
+
+### Household consumption in the live flow (from Beta 5)
+
+A valid dedicated household consumption sensor takes precedence. Otherwise, total household consumption is calculated from signed grid power plus all configured devices’ AC output power minus all AC input power. Example: 132 W grid import and 0 W AC input/output give 132 W household consumption. PV and battery power are not added again. The display is labelled “Gesamt · berechnet” (total · calculated) and refers to the entire home even in the individual device view. Missing, invalid or negative balances show “—”. The calculation assumes appropriate AC metering points and all power sources/storage are accounted for. Other active unmetered sources/storage or different backup/bypass measurement points may distort it. In this case, assign an appropriate consumption sensor or disable automatic calculation under **Manager und Hausverbrauch**.
 
 ## Statistics and photos
 
@@ -108,7 +112,7 @@ Each profile stores its own entities and supplies the selected grid power to the
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
-Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. Additional tests: discharge-limit detection, measurement precedence, estimation, missing values and multi-device totals. Beta 2 was tested in live HA on iPhone; Beta 3 and a production smart meter have not yet been tested.
+Tests: syntax, demo/card code equality, Marketplace metadata (`hacs.json`), photo processing in a simulated browser, seven profiles and AC alias, no MPPT for AC/ECO, mixed devices, sign convention, missing values, rendered views, simulated statistics, model changes in the editor. Additional tests: discharge-limit detection, measurement precedence, estimation, missing values and multi-device totals. Beta 2, the Beta 3 remaining-capacity calculation and Beta 4 Shelly Pro 3EM (import) were tested in real HA. Beta 5: local simulation including the household balance.
 
 ## License
 

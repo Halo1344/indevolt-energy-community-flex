@@ -3,6 +3,7 @@ layout: auto
 price_per_kwh: null
 show_ecotracker: true
 show_phases: false
+estimate_house_power: true # Hausverbrauch automatisch berechnen (vollständige AC-Messung nötig)
 # Zählertyp: manual (bisherige Zuordnung), shelly, indevolt, ecotracker, solarman_ir
 meter_type: manual
 # Bei Auswahl eines Profils die tatsächlichen HA-Entitäten zuordnen.

@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal :** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Carte Lovelace autonome et non officielle pour Home Assistant. Dérivée de la carte Zendure Energy Community Flex, avec son propre type de carte et ses propres profils d'appareils. Le tableau de bord Zendure existant reste inchangé. **La bêta 2 a été testée sur un SF3000 Hybrid Pro réel dans Home Assistant sur iPhone (installation, défilement, batterie principale et supplémentaire). La bêta 3 a été testée localement avec des états simulés ; le nouveau calcul reste à tester en conditions réelles.** Affichage uniquement des entités HA existantes, sans commandes de pilotage des appareils.
+Carte Lovelace autonome et non officielle pour Home Assistant. Dérivée de la carte Zendure Energy Community Flex, avec son propre type de carte et ses propres profils d'appareils. Le tableau de bord Zendure existant reste inchangé. **La bêta 2 a été testée sur un SF3000 Hybrid Pro réel dans Home Assistant sur iPhone (installation, défilement, batterie principale et supplémentaire). Les bêtas 3 (capacité restante) et 4 (Shelly Pro 3EM en prélèvement) ont aussi été testées en conditions réelles. La bêta 5 a été testée localement avec des valeurs simulées ; le nouveau calcul de consommation reste à tester dans Home Assistant.** Affichage uniquement des entités HA existantes, sans commandes de pilotage des appareils.
 
 ## Profils de configuration pris en charge
 
@@ -33,12 +33,12 @@ Télécharger le [fichier de démonstration](vorschau.html) et l'ouvrir dans un 
 
 ## Installation via le Marketplace de Home Assistant (depuis 2026.11)
 
-Le Marketplace est intégré à Home Assistant et remplace HACS depuis la version 2026.11. Ce projet n'étant pas encore référencé dans le catalogue, il faut connecter un compte GitHub. Autoriser la connexion sur GitHub à l'aide du code de l'appareil, sans saisir le mot de passe GitHub dans HA. L'installation manuelle depuis la [version publiée](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) ne nécessite pas de compte GitHub.
+Le Marketplace est intégré à Home Assistant et remplace HACS depuis la version 2026.11. Ce projet n'étant pas encore référencé dans le catalogue, il faut connecter un compte GitHub. Autoriser la connexion sur GitHub à l'aide du code de l'appareil, sans saisir le mot de passe GitHub dans HA. L'installation manuelle depuis la [version publiée](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) ne nécessite pas de compte GitHub.
 
 1. En tant qu'administrateur, ouvrir **Paramètres > Marketplace** dans Home Assistant.
 2. En haut à droite, choisir **Ajouter depuis un lien** (Add from link). Si une connexion GitHub est demandée, valider le code affiché sur GitHub et revenir dans HA.
 3. Saisir `https://github.com/Halo1344/indevolt-energy-community-flex` et ajouter le dépôt. Si le type de contenu est demandé, sélectionner **Dashboard** (tableau de bord).
-4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.4` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
+4. Ouvrir **Indevolt Energy 1.0 Beta – Community Flex** et installer. Vérifier la version affichée. Si nécessaire, choisir **Installer une autre version** (Install another version) dans le menu à trois points et sélectionner `v1.0.0-beta.5` si disponible. Si la bêta ne peut pas être sélectionnée, utiliser l'installation manuelle ci-dessus.
 5. Recharger l'interface HA. La ressource est normalement enregistrée automatiquement ; en cas de gestion des ressources en YAML, ajouter celle indiquée dans la boîte de dialogue d'installation. Ajouter la carte au tableau de bord et la configurer comme décrit ci-dessus.
 
 Pour recevoir les futures préversions, ouvrir l'appareil Marketplace du dépôt sous Paramètres > Appareils et services > Marketplace, activer l'entité **Pre-release** (désactivée par défaut), puis activer son interrupteur.
@@ -74,7 +74,7 @@ Les clés YAML internes ne sont pas des identifiants d'entités HA. Sélectionne
 | `house_power` | Capteur distinct de consommation du logement déjà disponible | W |
 | `eco_netzbezug` / `eco_einspeisung` | Compteurs cumulés de prélèvement/injection réseau | Wh/kWh/MWh |
 
-**Convention de signe :** l'éditeur permet de choisir, pour chaque appareil, positif = charge (hypothèse par défaut) ou positif = décharge. Vérifier avec une situation réelle de charge/décharge avant utilisation en production. Les capteurs manquants sont affichés sous la forme « — ». La carte ne génère pas de mesures. Les valeurs facultatives non fournies par l'intégration restent vides, sauf la capacité déchargeable explicitement indiquée comme estimation ; des auxiliaires ou capteurs supplémentaires appropriés peuvent être ajoutés ultérieurement. Selon le capteur, les puissances de l'appareil peuvent inclure des flux de secours ou de dérivation (bypass) ; la consommation du logement et la puissance réseau nécessitent des capteurs de mesure distincts adaptés. Pas d'estimation de la consommation à partir de flux incomplets. Le SOC global de plusieurs appareils est pondéré par leur capacité, uniquement si toutes les valeurs nécessaires sont associées.
+**Convention de signe :** l'éditeur permet de choisir, pour chaque appareil, positif = charge (hypothèse par défaut) ou positif = décharge. Vérifier avec une situation réelle de charge/décharge avant utilisation en production. Les capteurs manquants sont affichés sous la forme « — ». La carte ne génère pas de mesures. Les valeurs facultatives non fournies par l'intégration restent vides, sauf la capacité déchargeable indiquée comme estimation et la consommation calculée ; des auxiliaires ou capteurs supplémentaires appropriés peuvent être ajoutés ultérieurement. Selon le capteur, les puissances de l'appareil peuvent inclure des flux de secours ou de dérivation (bypass) ; la puissance réseau nécessite une mesure au point de raccordement ; le calcul de la consommation exige des mesures AC complètes et adaptées. Le SOC global de plusieurs appareils est pondéré par leur capacité, uniquement si toutes les valeurs nécessaires sont associées.
 
 ### Activer le niveau de charge de la batterie principale
 
@@ -93,9 +93,13 @@ Une mesure valide `available_kwh` est prioritaire. Sinon, estimation par apparei
 1. Intégrer d’abord le compteur dans Home Assistant. La carte ne communique pas directement avec les appareils.
 2. Dans l’éditeur, ouvrir **Smart Meter / Zählerauswahl** (sélection du compteur) et choisir **Shelly**, **Indevolt Smartmeter**, **Ecotracker** ou **Solarman IR Zählerleser** (lecteur IR). Un seul profil est actif. Les anciennes associations restent dans « Bisherige Zuordnung (manuell) » (association manuelle). Un bouton permet de les copier dans les champs vides d’un nouveau profil.
 3. Associer la puissance réseau totale signée (W/kW) au point de raccordement et vérifier le signe en situation réelle. Si aucun capteur total n’est configuré, la somme complète de trois capteurs de phase distincts peut être utilisée. Les phases sont facultatives ; les laisser vides pour un lecteur IR sans capteurs de phase. Aucun recours à un autre profil.
-4. Pour les statistiques, associer des compteurs cumulés totaux distincts pour le prélèvement et l’injection en Wh/kWh/MWh. Si seuls des compteurs par phase existent, utiliser au besoin des assistants HA adaptés et vérifier qu’ils représentent la mesure de facturation. Ne pas confondre prélèvement et consommation du logement : associer éventuellement un capteur de consommation indépendant sous **Manager und Hausverbrauch**.
+4. Pour les statistiques, associer des compteurs cumulés totaux distincts pour le prélèvement et l’injection en Wh/kWh/MWh. Si seuls des compteurs par phase existent, utiliser au besoin des assistants HA adaptés et vérifier qu’ils représentent la mesure de facturation. Un capteur indépendant de consommation du logement sous **Manager und Hausverbrauch** est facultatif.
 
-Chaque profil conserve ses propres entités et fournit la puissance réseau au flux d’énergie et au moniteur. Les valeurs indisponibles ou d’unité incompatible ne sont pas inventées. Les entités varient selon l’installation ; les quatre profils sont initialement testés avec des états simulés, sans matériel réel.
+Chaque profil conserve ses propres entités et fournit la puissance réseau au flux d’énergie et au moniteur. Les valeurs indisponibles ou d’unité incompatible ne sont pas inventées. Les entités varient selon l’installation. Shelly Pro 3EM a été testé en conditions réelles dans Home Assistant en bêta 4 (prélèvement, trois phases et statistiques quotidiennes). Le sens d’injection et les trois autres profils restent à tester sur du matériel réel.
+
+### Consommation du logement dans le flux (depuis la bêta 5)
+
+Un capteur de consommation indépendant valide est prioritaire. Sinon, la consommation totale est calculée à partir de la puissance réseau signée, plus toutes les puissances de sortie AC des appareils configurés, moins toutes les puissances d’entrée AC. Exemple : 132 W de prélèvement et 0 W en entrée/sortie AC donnent 132 W de consommation. Le PV et la puissance de la batterie ne sont pas ajoutés une deuxième fois. « Gesamt · berechnet » signifie total calculé, même en vue individuelle. Les valeurs manquantes, invalides ou un bilan négatif donnent « — ». Le calcul suppose des points de mesure AC adaptés et que toutes les sources et tous les stockages sont pris en compte. D’autres sources ou stockages actifs non mesurés, ou des points de mesure secours/bypass différents, peuvent fausser le résultat. Dans ce cas, associer un capteur de consommation adapté ou désactiver le calcul automatique sous **Manager und Hausverbrauch**.
 
 ## Statistiques et photos
 
@@ -108,7 +112,7 @@ Chaque profil conserve ses propres entités et fournit la puissance réseau au f
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
-Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils et alias AC, absence de MPPT pour AC/ECO, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées et changement de modèle dans l'éditeur. Tests supplémentaires : détection de la limite, priorité aux mesures, estimation, valeurs manquantes et total de plusieurs appareils. La bêta 2 a été testée dans HA sur iPhone ; la bêta 3 et un compteur intelligent en production restent à tester.
+Tests : syntaxe, égalité du code de la démonstration et de la carte, métadonnées du Marketplace (`hacs.json`), traitement des photos dans un navigateur simulé, sept profils et alias AC, absence de MPPT pour AC/ECO, appareils mixtes, conventions de signe, valeurs manquantes, affichage des vues, statistiques simulées et changement de modèle dans l'éditeur. Tests supplémentaires : détection de la limite, priorité aux mesures, estimation, valeurs manquantes et total de plusieurs appareils. Tests réels : bêta 2, capacité restante en bêta 3 et Shelly Pro 3EM (prélèvement) en bêta 4. Bêta 5 : simulation locale du bilan de consommation.
 
 ## Licence
 

@@ -1,3 +1,10 @@
+# 1.0.0-beta.5
+
+- Live-Energiefluss: Hausverbrauch aus der vollständigen AC-Leistungsbilanz mit Netzleistung, allen AC-Ausgängen und AC-Eingängen. Anzeige „Gesamt · berechnet“, auch in der einzelnen Geräteansicht.
+- Gültiger Messsensor hat Vorrang, Berechnung im Editor abschaltbar. Fehlende/inkonsistente Messwerte bleiben „—“. Hinweise zu weiteren Stromquellen und Messpunkten in allen vier Anleitungen.
+- Neue Regressionstests. Beta 5 lokal geprüft; Praxistest der Berechnung ausstehend.
+- Beta 4: Shelly Pro 3EM im echten HA für Netzbezug, drei Phasen und Tagesstatistik bestätigt.
+
 # 1.0.0-beta.4
 
 - Zählerauswahl im Karteneditor: Shelly, Indevolt Smartmeter, Ecotracker und Solarman IR Zählerleser.

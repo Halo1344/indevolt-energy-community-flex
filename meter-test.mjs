@@ -58,3 +58,42 @@ await stats.ecoHistory();
 assert.equal(stats.ecoCache[stats.ecoKey()].values[0],1.5);
 assert.equal(stats.ecoCache[stats.ecoKey()].values[1],.75);
 console.log('OK: vier Zählerprofile, Legacy-Kompatibilität, getrennte Zuordnungen, Vorzeichen, Einheiten, Phasen-Summe, kein Fremdzähler-Fallback, Statistik und Editor-Wechsel.');
+
+// Whole-home AC balance. Exact zeros are real readings, not missing values.
+const dev=(n)=>({model:'SF3000 Hybrid Pro',entities:{output_home_power:'sensor.out'+n,ac_input_power:'sensor.in'+n},pv_inputs:[],packs:[]});
+const balance=(grid,out,ac,options={},extra={},units='W')=>{
+ const s={'sensor.grid':state(grid,units),'sensor.out1':state(out,units),'sensor.in1':state(ac,units),...extra};
+ return make({devices:[dev(1)],entities:{},meter_type:'shelly',meter_profiles:profiles,...options},s);
+};
+const expected=(card,value,source='estimated')=>{
+ assert.equal(card.housePower().value,value);assert.equal(card.housePower().source,source);
+};
+expected(balance(202,0,0),202);
+assert.match(balance(202,0,0).flow21(),/>202 W<[^]*>Gesamt · berechnet</);
+expected(balance(132,300,0),432);
+expected(balance(132,0,100),32);
+expected(balance(-400,600,0),200);
+expected(balance(200,0,200),0);
+expected(balance(-400,0,0),null,'missing');
+expected(balance('unavailable',0,0),null,'missing');
+expected(balance(202,'unavailable',0),null,'missing');
+expected(balance(202,0,'unknown'),null,'missing');
+expected(balance(202,-10,0),null,'missing');
+expected(balance(.132,.3,0,{},{} ,'kW'),432);
+expected(balance(202,0,0,{},{} ,'kWh'),null,'missing');
+expected(balance(202,0,0,{estimate_house_power:false}),null,'missing');
+expected(balance(202,0,0,{estimate_house_power:false,entities:{house_power:'sensor.house'}},{'sensor.house':state(.123,'kW')}),123,'measured');
+expected(balance(202,0,0,{entities:{house_power:'sensor.house'}},{'sensor.house':state('unavailable','W')}),202);
+const multi=balance(132,300,0,{devices:[dev(1),dev(2)]},{'sensor.out2':state(50,'W'),'sensor.in2':state(10,'W')});
+expected(multi,472);multi.flowSide='dev0';expected(multi,472);assert.match(multi.flow21(),/>472 W<[^]*>Gesamt · berechnet</);
+expected(balance(132,300,0,{devices:[dev(1),dev(2)]}),null,'missing');
+expected(balance(132,300,0,{devices:[dev(1),dev(1)]}),null,'missing');
+expected(balance(132,0,0,{meter_type:'manual',entities:{netz_leistung:'sensor.grid'}}),132);
+const negativeGrid=balance(-132,0,0,{meter_profiles:{shelly:{sign:'export_positive',entities:roles}}});
+expected(negativeGrid,132);
+const houseEditor=new Editor();houseEditor.setConfig({devices:[dev(1)]});
+assert.equal(houseEditor._config.estimate_house_power,true);
+assert.match(houseEditor.shadowRoot.innerHTML,/Hausverbrauch automatisch berechnen/);
+houseEditor.changed({dataset:{path:'estimate_house_power',kind:'boolean'},checked:false});
+assert.equal(houseEditor._config.estimate_house_power,false);
+console.log('OK: Hausverbrauch aus Netz- und AC-Livewerten, Messsensor-Vorrang, Netzbezug/Einspeisung/Netzladung, Nullwerte, kW, fehlende/inkonsistente Messungen, getrennte Geräteansicht, Mehrgeräte und Editor-Abschaltung.');

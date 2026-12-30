@@ -2,7 +2,7 @@
 
 **Sprache / Language / Langue / Taal:** [Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Nederlands](README.nl.md)
 
-Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. **Bèta 2 is getest met een echte SF3000 Hybrid Pro in Home Assistant op een iPhone (installatie, scrollen, hoofdaccu en extra accu). Bèta 3 is lokaal getest met gesimuleerde toestanden; de nieuwe berekening moet nog in de praktijk worden getest.** Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
+Onofficiële, zelfstandige Lovelace-kaart voor Home Assistant. Afgeleid van de Zendure Energy Community Flex-kaart, met een eigen kaarttype en apparaatprofielen. Het bestaande Zendure-dashboard blijft ongewijzigd. **Bèta 2 is getest met een echte SF3000 Hybrid Pro in Home Assistant op een iPhone (installatie, scrollen, hoofdaccu en extra accu). Bèta 3 (restcapaciteit) en bèta 4 (Shelly Pro 3EM bij netafname) zijn ook in een echte installatie getest. Bèta 5 is lokaal getest met gesimuleerde waarden; de nieuwe huisverbruiksberekening moet nog in Home Assistant worden getest.** Alleen weergave van bestaande HA-entiteiten, zonder besturingscommando's naar apparaten.
 
 ## Ondersteunde configuratieprofielen
 
@@ -33,12 +33,12 @@ Download het [demobestand](vorschau.html) en open het in een browser. Het HTML-b
 
 ## Installatie via Home Assistant Marketplace (vanaf 2026.11)
 
-Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.4) is geen GitHub-account nodig.
+Marketplace is ingebouwd in Home Assistant en vervangt HACS sinds versie 2026.11. Dit project staat nog niet in de catalogus, dus een gekoppeld GitHub-account is vereist. Bevestig de koppeling op GitHub met de apparaatcode; voer je GitHub-wachtwoord niet in HA in. Voor handmatige installatie via de [release](https://github.com/Halo1344/indevolt-energy-community-flex/releases/tag/v1.0.0-beta.5) is geen GitHub-account nodig.
 
 1. Open als beheerder **Instellingen > Marketplace** in Home Assistant.
 2. Kies rechtsboven **Toevoegen via link** (Add from link). Als GitHub-koppeling wordt gevraagd, bevestig dan de weergegeven code op GitHub en keer terug naar HA.
 3. Voer `https://github.com/Halo1344/indevolt-energy-community-flex` in en voeg de repository toe. Selecteer **Dashboard** als om het inhoudstype wordt gevraagd.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.4` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** en installeer de kaart. Controleer de weergegeven versie. Kies indien nodig **Andere versie installeren** (Install another version) in het menu met drie punten en selecteer `v1.0.0-beta.5` indien beschikbaar. Is de bèta niet selecteerbaar, gebruik dan de handmatige installatie hierboven.
 5. Herlaad de HA-interface. De bron wordt normaal automatisch geregistreerd; als je bronnen in YAML beheert, voeg dan de bron toe die in het installatievenster wordt getoond. Voeg de kaart toe aan het dashboard en configureer deze zoals hierboven beschreven.
 
 Voor toekomstige voorlopige versies: open het Marketplace-apparaat van deze repository onder Instellingen > Apparaten en diensten > Marketplace, activeer de standaard uitgeschakelde entiteit **Pre-release** en zet de schakelaar aan.
@@ -74,7 +74,7 @@ Interne YAML-sleutels zijn geen HA-entiteits-ID's. Selecteer de echte ID's handm
 | `house_power` | Bestaande afzonderlijke sensor voor huishoudelijk verbruik | W |
 | `eco_netzbezug` / `eco_einspeisung` | Cumulatieve meters voor afname/teruglevering aan het net | Wh/kWh/MWh |
 
-**Tekenconventie:** kies per apparaat in de kaarteditor positief = laden (standaardaanname) of positief = ontladen. Vergelijk dit vóór productiegebruik met een werkelijke laad-/ontlaadsituatie. Ontbrekende sensoren worden als ‘—’ weergegeven. De kaart genereert geen meetwaarden. Optionele waarden die niet door de integratie worden geleverd, blijven leeg, behalve de expliciet als schatting aangeduide ontlaadbare capaciteit; geschikte helpers of aanvullende sensoren kunnen later worden toegevoegd. Afhankelijk van de sensor kan het apparaatvermogen ook noodstroom- of bypassstromen omvatten; voor huishoudelijk verbruik en netvermogen zijn afzonderlijke geschikte meetsensoren nodig. Er wordt geen huishoudelijk verbruik geschat uit onvolledige apparaatstromen. De totale SOC van meerdere apparaten wordt capaciteitsgewogen berekend, uitsluitend bij volledige sensorkoppeling.
+**Tekenconventie:** kies per apparaat in de kaarteditor positief = laden (standaardaanname) of positief = ontladen. Vergelijk dit vóór productiegebruik met een werkelijke laad-/ontlaadsituatie. Ontbrekende sensoren worden als ‘—’ weergegeven. De kaart genereert geen meetwaarden. Optionele waarden die niet door de integratie worden geleverd, blijven leeg, behalve de als schatting aangeduide ontlaadbare capaciteit en het berekende huisverbruik; geschikte helpers of aanvullende sensoren kunnen later worden toegevoegd. Afhankelijk van de sensor kan het apparaatvermogen ook noodstroom- of bypassstromen omvatten; netvermogen vereist een meting bij de netaansluiting; de berekening van het huisverbruik vereist volledige en passende AC-metingen. De totale SOC van meerdere apparaten wordt capaciteitsgewogen berekend, uitsluitend bij volledige sensorkoppeling.
 
 ### Laadniveau van de hoofdaccu activeren
 
@@ -93,9 +93,13 @@ Een geldige meting `available_kwh` heeft voorrang. Anders wordt per apparaat ges
 1. Integreer de meter eerst in Home Assistant. De kaart maakt geen directe verbinding met apparaten.
 2. Open **Smart Meter / Zählerauswahl** (meterkeuze) in de kaarteditor en kies **Shelly**, **Indevolt Smartmeter**, **Ecotracker** of **Solarman IR Zählerleser** (IR-meterlezer). Er is slechts één profiel actief. Bestaande koppelingen blijven behouden onder ‘Bisherige Zuordnung (manuell)’ (vorige handmatige koppeling). Via een knop kunnen ze naar lege velden van een nieuw profiel worden gekopieerd.
 3. Koppel het totale netvermogen met teken (W/kW) op de netaansluiting en controleer de richting aan de hand van werkelijke afname en teruglevering. Zonder gekoppelde totaalsensor kan de volledige som van drie verschillende fasesensoren worden gebruikt. Fasen zijn optioneel; laat ze leeg bij een IR-lezer zonder fasesensoren. Geen terugval op een ander profiel.
-4. Koppel voor statistieken afzonderlijke cumulatieve totale afname- en terugleveringstellers in Wh/kWh/MWh. Als alleen energietellers per fase beschikbaar zijn, gebruik zo nodig geschikte HA-helpers en controleer of ze de facturatiemeting correct weergeven. Verwar netafname niet met huisverbruik: koppel eventueel een afzonderlijke huisverbruikssensor onder **Manager und Hausverbrauch**.
+4. Koppel voor statistieken afzonderlijke cumulatieve totale afname- en terugleveringstellers in Wh/kWh/MWh. Als alleen energietellers per fase beschikbaar zijn, gebruik zo nodig geschikte HA-helpers en controleer of ze de facturatiemeting correct weergeven. Een afzonderlijke huisverbruikssensor onder **Manager und Hausverbrauch** is optioneel.
 
-Elk profiel bewaart zijn eigen entiteiten en levert het gekozen netvermogen aan de live energiestroom en de metermonitor. Ontbrekende waarden of ongeschikte eenheden leiden niet tot verzonnen metingen. Entiteits-ID’s verschillen per installatie; de vier profielen zijn aanvankelijk met gesimuleerde toestanden getest, niet met echte meters.
+Elk profiel bewaart zijn eigen entiteiten en levert het gekozen netvermogen aan de live energiestroom en de metermonitor. Ontbrekende waarden of ongeschikte eenheden leiden niet tot verzonnen metingen. Entiteits-ID’s verschillen per installatie. Shelly Pro 3EM is in bèta 4 in echt Home Assistant getest op netafname, drie fasen en dagstatistieken. Terugleverrichting en de drie andere meterprofielen moeten nog met echte apparaten worden getest.
+
+### Huisverbruik in de live energiestroom (vanaf bèta 5)
+
+Een geldige afzonderlijke huisverbruikssensor heeft voorrang. Anders wordt het totale huisverbruik berekend uit het netvermogen met teken plus alle AC-uitgangsvermogens minus alle AC-ingangsvermogens van de geconfigureerde apparaten. Voorbeeld: 132 W netafname en 0 W AC-invoer/-uitvoer geven 132 W huisverbruik. PV- en accuvermogen worden niet opnieuw opgeteld. De aanduiding “Gesamt · berechnet” betekent totaal berekend, ook in de individuele apparaatweergave. Bij ontbrekende of ongeldige waarden of een negatieve balans verschijnt “—”. De berekening vereist passende AC-meetpunten en alle energiebronnen en opslagsystemen moeten worden meegenomen. Andere actieve, niet gemeten bronnen/opslagsystemen of afwijkende noodstroom-/bypass-meetpunten kunnen de uitkomst vertekenen. Koppel dan een passende huisverbruikssensor of schakel de automatische berekening uit onder **Manager und Hausverbrauch**.
 
 ## Statistieken en foto's
 
@@ -108,7 +112,7 @@ Elk profiel bewaart zijn eigen entiteiten en levert het gekozen netvermogen aan 
 
 `node pruefen.mjs && node fotofunktion-test.mjs && node profile-test.mjs && node dom-update-test.mjs && node capacity-test.mjs && node meter-test.mjs`
 
-Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Extra tests: herkenning van de ontlaadgrens, voorrang van metingen, schatting, ontbrekende waarden en totalen van meerdere apparaten. Bèta 2 is in echte HA op iPhone getest; bèta 3 en een slimme meter in productie nog niet.
+Tests: syntaxis, gelijkheid van demo- en kaartcode, Marketplace-metadata (`hacs.json`), fotoverwerking in een gesimuleerde browser, zeven profielen en AC-alias, geen MPPT bij AC/ECO, gemengde apparaten, tekenconventie, ontbrekende waarden, gerenderde weergaven, gesimuleerde statistieken en modelwijziging in de editor. Extra tests: herkenning van de ontlaadgrens, voorrang van metingen, schatting, ontbrekende waarden en totalen van meerdere apparaten. Praktijktests: bèta 2, restcapaciteit in bèta 3 en Shelly Pro 3EM (netafname) in bèta 4. Bèta 5: lokale simulatie van huisverbruik.
 
 ## Licentie
 
