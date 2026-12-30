@@ -42,6 +42,7 @@ for(const watts of [31,17]){
 load(31,0);
 assert.match(svg(c),/>0 W<[^]*>Ohne AC-Abgabe</);
 assert.match(svg(c),/Entladen 31 W/);
+assert.doesNotMatch(svg(c),/Die Entladeanzeige bezieht sich|Haus gesamt berechnet:/);
 assert.match(c.storage25(),/>Ohne AC-Abgabe</);
 assert.doesNotMatch(c.storage25(),/>Standby</);
 // No watt threshold: small actual discharge and delayed standby status.
@@ -55,6 +56,7 @@ assert.match(c.storage25(),/Lädt · 17 W/);
 load(-17,0,18,0,'standby');
 assert.ok(active(svg(c),chPath));
 load(0,0);
+assert.doesNotMatch(svg(c),/Die Entladeanzeige bezieht sich|Haus gesamt berechnet:|gemeldete Akkuleistung/);
 assert.match(svg(c),/>Standby</);
 assert.match(c.storage25(),/>Standby</);
 assert.ok(!active(svg(c),disPath)&&!active(svg(c),outPath));

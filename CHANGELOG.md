@@ -1,3 +1,8 @@
+# 1.0.0-beta.10
+
+- Live-Energiefluss kompakter: dauerhaften Erklärungstext unter den Leistungskacheln entfernt; technische Hinweise bleiben in den mehrsprachigen Installationsanleitungen. Bedarfsabhängige Diagnosewerte, Energiefluss, Berechnungen und Zuordnungen unverändert.
+- Beta 9 am SF3000 Hybrid Pro im Praxistest bestätigt: Bei 0 W AC-Ausgang stoppt die Entladeanzeige trotz vorübergehend weiter gemeldeter Akkuleistung.
+
 # 1.0.0-beta.9
 
 - Betriebszustand je Speicher: automatische, gerätebezogene Erkennung des Lade-/Entladezustands bei eindeutiger Standard-ID oder manuelle Zuordnung. Der Einrichtungsassistent schlägt den Status-Sensor ebenfalls vor.

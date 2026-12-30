@@ -38,7 +38,7 @@ Marketplace is part of Home Assistant and replaces HACS as of version 2026.11. T
 1. As an administrator, open **Settings > Marketplace** in Home Assistant.
 2. Choose **Add from link** at the top right. If prompted to connect GitHub, authorize the displayed code on GitHub and return to HA.
 3. Enter `https://github.com/Halo1344/indevolt-energy-community-flex` and add it. Select **Dashboard** if asked for the content type.
-4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.9` if available. If the beta cannot be selected, use the manual installation above.
+4. Open **Indevolt Energy 1.0 Beta – Community Flex** and install. Check the version shown. If needed, use **Install another version** in the three-dot menu and select `v1.0.0-beta.10` if available. If the beta cannot be selected, use the manual installation above.
 5. Reload the HA interface. The resource is normally registered automatically; if you manage resources in YAML, add the resource displayed in the installation dialog. Add the card to your dashboard and configure it as described above.
 
 For future pre-releases, open the repository's Marketplace device under Settings > Devices & services > Marketplace, enable the disabled-by-default **Pre-release** entity and turn on its switch.
@@ -89,6 +89,8 @@ Internal YAML keys are not HA entity IDs. Select real IDs manually in the local 
 **Sign convention:** the card editor lets you choose positive = charging (default assumption) or positive = discharging per device. Verify against actual charging/discharging before production use. Missing sensors are shown as “—”. The card does not generate readings. Optional values not supplied by the integration remain empty, except the labelled estimated dischargeable capacity and calculated household power; suitable helpers or additional sensors may be added later. Depending on the sensor, device power may include backup/bypass flows; grid power requires measurement at the grid connection; calculated household power requires complete and appropriate AC measurements. Combined SOC is capacity-weighted only when all required values are assigned.
 
 **Discharge display (Beta 9):** The battery charge/discharge state is read per device (unambiguous standard Indevolt entity ID or manual mapping in Device entities → charge/discharge state; not energy mode). A reported standby state with confirmed zero AC input, AC output and PV power displays standby and 0 W active charge/discharge. Without a recognised status, zero AC output only means no AC output, not necessarily standby; AC-active discharge is shown as 0 W. Contradictory AC/PV power prevents a standby override. Differing battery measurements remain visible separately for diagnostics, including 31 or 17 W. No blanket watt threshold; HA readings and configured polarity remain unchanged. Unknown status values are not interpreted as standby.
+
+Since Beta 10, these technical notes are documented in the installation guide instead of permanently displayed below the live energy flow. Deviating battery readings remain visible there as diagnostics when relevant.
 
 ### Enable the main battery SOC
 
